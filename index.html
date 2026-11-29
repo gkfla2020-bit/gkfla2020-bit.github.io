@@ -286,13 +286,13 @@ section{padding:80px 50px;max-width:900px;margin:0 auto}
     <div>
       <div class="tag"><span class="dot"></span>Live Project · 매일 자동 실행</div>
       <h2>ELS 일일 재평가 시트</h2>
-      <p class="desc">코스피200·HSCEI 스텝다운 ELS를 매일 장 마감 뒤 다시 평가하고, 전일 대비 변동을 기초자산·변동성·금리·시간 효과로 나눕니다. 같은 난수로 다시 평가해 차이가 MC 잡음이 아닌 진짜 효과가 되게 했고, 데이터·모형·결과 점검 9개를 매일 통과/실패로 남깁니다.</p>
+      <p class="desc">삼성증권이 공모한 코스피200 ELS 5종을 DART 공시 조건 그대로 넣고, 매일 장 마감 뒤 다시 평가해 전일 대비 변동을 기초자산·변동성·금리·시간 효과로 나눕니다. 같은 난수로 다시 평가해 차이가 MC 잡음이 아닌 진짜 효과가 되게 했고, 데이터·모형·결과 점검 9개를 날짜마다 통과/실패로 남깁니다.</p>
     </div>
     <div class="acts"><a class="pri" href="/els-daily-reval/">전체화면 보기</a><a href="/els-daily-reval/latest.xlsx">엑셀 받기</a><a href="https://github.com/gkfla2020-bit/els-daily-reval" target="_blank" rel="noopener">코드</a></div>
   </div>
   <div class="meta" id="elsMeta">최신 결과를 불러오는 중…</div>
   <div class="tbl"><table><thead><tr><th>종목</th><th>오늘 값</th><th>전일 값</th><th>변동</th><th>기초자산</th><th>변동성</th><th>금리</th><th>시간</th><th>설명 안 된 부분</th><th>점검</th></tr></thead><tbody id="elsRows"></tbody></table></div>
-  <div class="pts"><span>Python · QuantLib · 몬테카를로</span><span>GitHub Actions 평일 18:40 KST</span><span>openpyxl 엑셀 · 조건부 서식</span></div>
+  <div class="pts"><span>DART 공시 조건 · Python · QuantLib · 몬테카를로</span><span>GitHub Actions 평일 18:40 KST</span><span>openpyxl 엑셀 · 조건부 서식</span></div>
 </div>
 <script>
 (function(){
@@ -303,7 +303,7 @@ section{padding:80px 50px;max-width:900px;margin:0 auto}
       var fl=(p.flags||[]).join(' · '),k=/낙인 발생/.test(fl)?'bad':/근접|임박|차이/.test(fl)?'warn':fl==='통과'?'ok':'';
       return '<tr><td>'+p.id+'</td><td>'+f(p.value)+'</td><td>'+f(p.prev)+'</td><td class="'+c(p.change)+'">'+f(p.change,1)+'</td><td class="'+c(p.underlying)+'">'+f(p.underlying,1)+'</td><td class="'+c(p.vol)+'">'+f(p.vol,1)+'</td><td class="'+c(p.rate)+'">'+f(p.rate,1)+'</td><td class="'+c(p.time)+'">'+f(p.time,1)+'</td><td>'+f(p.unexplained,1)+'</td><td class="'+k+'">'+fl+'</td></tr>'}).join('');
     document.getElementById('elsRows').innerHTML=rows;
-    document.getElementById('elsMeta').textContent='평가일 '+d.date+' · 점검 '+d.pass_count+'/9 통과 · 누적 '+d.days+'영업일 · 코스피200 '+d.inputs.k200.toFixed(2)+' · VKOSPI '+d.inputs.vkospi.toFixed(2)+' · 원금 100 기준';
+    document.getElementById('elsMeta').textContent='평가일 '+d.date+' · 점검 '+d.pass_count+'/9 통과 · 기록 '+d.days+'영업일('+(d.first_day||'')+'부터) · 코스피200 '+d.inputs.k200.toFixed(2)+' · VKOSPI '+d.inputs.vkospi.toFixed(2)+' · 원금 100 기준';
   }).catch(function(){document.getElementById('elsMeta').textContent='최신 결과를 불러오지 못했습니다. 결과 시트에서 확인해 주세요.'});
 })();
 </script>
