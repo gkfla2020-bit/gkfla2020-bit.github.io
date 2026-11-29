@@ -279,6 +279,9 @@ section{padding:80px 50px;max-width:900px;margin:0 auto}
 .live-els .neg{color:#c62828}.live-els .pos{color:#1b7f3b}
 .live-els .ok{background:rgba(27,158,75,.12)}.live-els .warn{background:rgba(245,158,11,.16)}.live-els .bad{background:rgba(220,38,38,.14)}
 .live-els .pts{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:.78rem;color:var(--text-muted)}
+.live-els .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.live-els .chip{font:12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:6px 9px;border-radius:6px;background:var(--bg-alt);border:1px solid var(--border);color:var(--text)}
+.live-els .chip b{color:#1d6f42}
 @media(max-width:768px){.live-els .box{padding:18px 16px}}
 </style>
 <div class="box">
@@ -292,7 +295,7 @@ section{padding:80px 50px;max-width:900px;margin:0 auto}
   </div>
   <div class="meta" id="elsMeta">최신 결과를 불러오는 중…</div>
   <div class="tbl"><table><thead><tr><th>종목</th><th>오늘 값</th><th>전일 값</th><th>변동</th><th>기초자산</th><th>변동성</th><th>금리</th><th>시간</th><th>설명 안 된 부분</th><th>점검</th></tr></thead><tbody id="elsRows"></tbody></table></div>
-  <div class="pts"><span>DART 공시 조건 · Python · QuantLib · 몬테카를로</span><span>GitHub Actions 평일 18:40 KST</span><span>openpyxl 엑셀 · 조건부 서식</span></div>
+  <div class="pts" id="elsPts"><span>DART 공시 조건 · Python · QuantLib · 몬테카를로</span><span>GitHub Actions 평일 18:40 KST</span><span>openpyxl 엑셀 · 조건부 서식</span></div>
 </div>
 <script>
 (function(){
@@ -303,6 +306,7 @@ section{padding:80px 50px;max-width:900px;margin:0 auto}
       var fl=(p.flags||[]).join(' · '),k=/낙인 발생/.test(fl)?'bad':/근접|임박|차이/.test(fl)?'warn':fl==='통과'?'ok':'';
       return '<tr><td>'+p.id+'</td><td>'+f(p.value)+'</td><td>'+f(p.prev)+'</td><td class="'+c(p.change)+'">'+f(p.change,1)+'</td><td class="'+c(p.underlying)+'">'+f(p.underlying,1)+'</td><td class="'+c(p.vol)+'">'+f(p.vol,1)+'</td><td class="'+c(p.rate)+'">'+f(p.rate,1)+'</td><td class="'+c(p.time)+'">'+f(p.time,1)+'</td><td>'+f(p.unexplained,1)+'</td><td class="'+k+'">'+fl+'</td></tr>'}).join('');
     document.getElementById('elsRows').innerHTML=rows;
+    var m=d.metrics;if(m){var c=document.createElement('div');c.className='chips';c.innerHTML='<span class="chip">그릭스 예측 vs 재평가 <b>R² '+m.r2.toFixed(3)+'</b></span><span class="chip">분해 잔차 <b>'+m.resid_max.toExponential(1)+'</b></span><span class="chip">공통 난수로 줄인 잡음 <b>'+Math.round(m.crn_cut*100)+'%</b></span><span class="chip">점검 <b>'+m.n_pass.toLocaleString()+'/'+m.n_chk.toLocaleString()+'</b></span><span class="chip">테스트 <b>'+m.tests+'개</b></span>';var t=document.getElementById('elsPts');t.parentNode.insertBefore(c,t);}
     document.getElementById('elsMeta').textContent='평가일 '+d.date+' · 점검 '+d.pass_count+'/9 통과 · 기록 '+d.days+'영업일('+(d.first_day||'')+'부터) · 코스피200 '+d.inputs.k200.toFixed(2)+' · VKOSPI '+d.inputs.vkospi.toFixed(2)+' · 원금 100 기준';
   }).catch(function(){document.getElementById('elsMeta').textContent='최신 결과를 불러오지 못했습니다. 결과 시트에서 확인해 주세요.'});
 })();
