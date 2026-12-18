@@ -27,6 +27,9 @@ jobs:
         working-directory: _monitors
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 푸시로 시작해도 그 커밋이 아니라 main의 최신(앞 실행이 커밋한 데이터 포함)에서 출발한다
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -44,8 +47,21 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add lab _monitors/state
-          if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "monitors: data $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M') KST"
-          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          # 이번 실행이 만든 데이터 파일만 따로 두었다가, 최신 main 위에 덮어써서 커밋한다.
+          # (실행 중에 올라온 코드·화면 수정은 그대로 두고, 데이터는 이번 실행 것이 가장 새롭다)
+          git add -A lab _monitors/state
+          files=$(git diff --cached --name-only --diff-filter=AM | grep -E '^(_monitors/state/|lab/.*(/data/|summary\.json$))' || true)
+          if [ -z "$files" ]; then echo "no change"; exit 0; fi
+          tmp=$(mktemp -d)
+          printf '%s\n' "$files" > "$tmp/list"
+          while IFS= read -r f; do mkdir -p "$tmp/f/$(dirname "$f")"; cp "$f" "$tmp/f/$f"; done < "$tmp/list"
+          for i in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            while IFS= read -r f; do mkdir -p "$(dirname "$f")"; cp "$tmp/f/$f" "$f"; done < "$tmp/list"
+            git add -A lab _monitors/state
+            if git diff --cached --quiet; then echo "no change after sync"; exit 0; fi
+            git commit -q -m "monitors: data $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M') KST"
+            git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
           exit 1
