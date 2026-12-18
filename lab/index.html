@@ -71,10 +71,10 @@
     if(k)kv('s1',[['기준일',k.date],['국고 3년 / 10년',f(k.ktb3,3)+' / '+f(k.ktb10,3)+'%'],['10년−3년',f(k.s10_3_bp,1)+'bp'],['전일 10년',s(k.d1_ktb10_bp,1,'bp')]]);
     if(x)kv('s2',[['기준일',x.date],['위험 온도',x.temp==null?'—':x.temp+' / 100'],['코스피 / S&P 500',s(x.kospi_d1,2,'%')+' / '+s(x.spx_d1,2,'%')],['원/달러',f(x.usdkrw,1)]]);
     if(m)kv('s4',[['기준일',m.date],['기준금리',f(m.base,2)+'%'],['소비자물가 '+(m.cpi_m||''),f(m.cpi,1)+'%'],['최근 2주 발표',m.recent+'건']]);
-    if(u)kv('s5',[['기준일',u.date],['국채 2년 / 10년',f(u.y2,2)+' / '+f(u.y10,2)+'%'],['10년−2년',f(u.s10_2_bp,1)+'bp'],['하이일드',f(u.hy_bp,0)+'bp · '+f(u.hy_pct,0)+'백분위']]);
+    if(u)kv('s5',[['기준일',u.date],['국채 2년 / 10년',f(u.y2,2)+' / '+f(u.y10,2)+'%'],['10년−2년',f(u.s10_2_bp,1)+'bp'],['하이일드',u.hy_bp==null?'이번 실행에서 받지 못함':f(u.hy_bp,0)+'bp · '+f(u.hy_pct,0)+'백분위']]);
     if(w)kv('s6',[['기준일',w.date],['원/달러',f(w.usd,1)+' ('+s(w.usd_d1,2,'%')+')'],['원/100엔 · 원/유로',f(w.jpy,1)+' · '+f(w.eur,1)],['한미 10년 금리차',f(w.diff10_bp,0)+'bp']]);
     if(q)kv('s7',[['기준일',q.date],['스트레스 지수',f(q.stress,2)+' · '+(q.stress_level||'—')],['CD / CP 91일',f(q.cd91,2)+' / '+f(q.cp91,2)+'%'],['CP−CD · AA−국고',f(q.cp_cd_bp,0)+' · '+f(q.aa_ktb_bp,0)+'bp']]);
-    if(l)kv('s8',[['기준일',l.date],['SOFR / 범위',f(l.sofr,2)+'% / '+(l.range&&l.range[0]!=null?f(l.range[0],2)+'–'+f(l.range[1],2):'—')],['SOFR−EFFR',s(l.sofr_effr_bp,0,'bp')],['역레포 · SOMA','$'+f(l.rrp_bn,0)+'B · $'+f(l.soma_tn,2)+'T']]);
+    if(l)kv('s8',[['기준일',l.date],['SOFR / 범위',f(l.sofr,2)+'% / '+(l.range&&l.range[0]!=null?f(l.range[0],2)+'–'+f(l.range[1],2):'—')],['SOFR−EFFR',s(l.sofr_effr_bp,0,'bp')],['역레포 · SOMA',(l.rrp_bn==null?'—':'$'+f(l.rrp_bn,0)+'B')+' · $'+f(l.soma_tn,2)+'T']]);
     if(b)kv('s9',[['기준월',b.month],['대출 / 수신',f(b.loan,2)+' / '+f(b.dep,2)+'%'],['예대금리차',f(b.gap_bp,0)+'bp'],['주담대 · 기준금리',f(b.mort,2)+' · '+f(b.base,2)+'%']]);
     if(e)kv('s11',[['기준일',e.date],['코스피',f(e.kospi,2)+' ('+s(e.kospi_d1,2,'%')+')'],['외국인 20일',e.frn20==null?'—':s(e.frn20,0,e.frn_unit||'')],['연속',e.streak==null?'—':(e.streak>0?'순매수 ':'순매도 ')+Math.abs(e.streak)+'일']]);
     if(r)kv('s12',[['기준일',r.date],['위험 대비 캐리 1위','국고 '+(r.best||'—')],['곡선보다 쌈 / 비쌈',(r.cheap||'—')+' / '+(r.rich||'—')],['치우친 플라이',(r.fly||'—')+(r.fly_z==null?'':' z '+s(r.fly_z,2))]]);
@@ -84,9 +84,10 @@
     if(h)kv('s16',[['기준일',h.date],['헤지 프리미엄',s(h.hedge,2)+'%p'],['10년 환헤지 픽업',s(h.pick10,0)+'bp'],['원/달러',f(h.spot,2)]]);
     if(p)kv('s17',[['기준일',p.date],['한국 기준금리 · 1년 안 내재',f(p.kr_anchor,2)+'% · '+s(p.kr_move,0)+'bp'],['미국 정책금리 · 1년 안 내재',f(p.us_anchor,3)+'% · '+s(p.us_move,0)+'bp'],['25bp 기준',(p.kr_moves==null?'—':s(p.kr_moves,1))+'번 / '+(p.us_moves==null?'—':s(p.us_moves,1))+'번']]);
     if(G)kv('s18',[['기준일',G.date],['국고채 1개월',G.kr_name+' · '+G.kr_days+'영업일째'],['미 국채 1개월',G.us_name+' · '+G.us_days+'영업일째']]);
-    if(C)kv('s19',[['기준일',C.date],['국내 AA- · 이력 백분위',f(C.aa,0)+'bp · '+f(C.aa_pct,0)],['미국 투자등급 · 하이일드',f(C.ig,0)+' · '+f(C.hy,0)+'bp'],['하이일드 1개월',s(C.hy_d1m,0)+'bp']]);
+    if(C)kv('s19',[['기준일',C.date],['국내 AA- · 이력 백분위',f(C.aa,0)+'bp · '+f(C.aa_pct,0)],['미국 투자등급 · 하이일드',C.ig==null&&C.hy==null?'이번 실행에서 받지 못함':f(C.ig,0)+' · '+f(C.hy,0)+'bp'],['국내 BBB- · 이력 백분위',f(C.bbb,0)+'bp · '+f(C.bbb_pct,0)]]);
     if(A)kv('s20',[['기준일',A.date],['백테스트 기간',A.first+'부터 · '+A.n_days+'영업일'],['코스피 · 미 국채(환오픈) 연',s(A.kospi_cagr,1)+'% · '+s(A.ust10_cagr,1)+'%'],['주식·채권 63일 상관',f(A.sb_corr,2)]]);
     if(g)kv('s10',[['점검일',g.date],['켜진 조건',g.n_on+'개 (경보 '+g.n_alert+')'],['오늘 새로',g.n_new+'개'],['맨 위',g.top||'없음']]);
+    [].forEach.call(document.querySelectorAll('.kv'),function(el){if(/불러오는 중/.test(el.textContent))el.innerHTML='<span class="k">첫 갱신을 기다리는 중</span><span></span>'});
   }).catch(function(){['s1','s2','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20'].forEach(function(id){document.getElementById(id).innerHTML='<span class="k">요약을 불러오지 못했습니다</span><span></span>'})});
   fetch('status/data/latest.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(S){
     var T=S.tools||{},ks=Object.keys(T),n={ok:0,w:0,x:0};
