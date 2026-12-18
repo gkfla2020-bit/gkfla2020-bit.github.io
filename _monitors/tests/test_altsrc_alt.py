@@ -50,7 +50,12 @@ def test_history_falls_back_in_order(monkeypatch):
     assert tag.startswith("Cboe") and got == {"2026-12-16": 16.8}
 
 
+def _fred_down(sid, start):
+    raise RuntimeError("FRED 응답 없음")
+
+
 def test_history_alt_only_key(monkeypatch):
+    monkeypatch.setattr(altsrc, "fred", _fred_down)
     monkeypatch.setattr(altsrc, "alt", lambda kind, sym, start, today=None: {"2026-12-16": 98000.0})
     got, tag = altsrc.history("btc", "2026-12-10", date(2026, 12, 18))
     assert tag == "Coinbase BTC-USD"
@@ -59,6 +64,7 @@ def test_history_alt_only_key(monkeypatch):
 def test_history_all_fail(monkeypatch):
     def boom(*a):
         raise RuntimeError("x")
+    monkeypatch.setattr(altsrc, "fred", _fred_down)
     monkeypatch.setattr(altsrc, "alt", boom)
     import pytest
     with pytest.raises(RuntimeError):
