@@ -137,7 +137,8 @@ def cross(summ: dict) -> list[dict]:
         if not (_num(va) and _num(vb)):
             row["state"] = "skip"
         elif row["da"] != row["db"]:
-            row["state"] = "date"
+            # 기준일 표기가 다른데 값이 같으면 같은 관측을 한쪽은 발표일, 다른 쪽은 거래일로 적은 경우다.
+            row["state"] = "same" if abs(float(va) - float(vb)) <= tol else "date"
         else:
             row["state"] = "ok" if abs(float(va) - float(vb)) <= tol else "diff"
         out.append(row)

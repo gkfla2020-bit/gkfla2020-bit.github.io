@@ -60,5 +60,7 @@ def test_cross_check_flags_disagreement_and_skips_other_dates():
     got = {(r["fa"], r["b"]): r["state"] for r in quality.cross(s)}
     assert got[("ktb3", "ktb-scenario")] == "ok"
     assert got[("ktb10", "ktb-scenario")] == "diff"
-    assert got[("ff", "us-liquidity")] == "date"
+    assert got[("ff", "us-liquidity")] == "same"
+    s["us-liquidity"]["effr"] = 4.33
+    assert {(r["fa"], r["b"]): r["state"] for r in quality.cross(s)}[("ff", "us-liquidity")] == "date"
     assert got[("base", "policy")] == "skip"

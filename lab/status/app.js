@@ -29,7 +29,7 @@
       var t = D.tools[k], items = (t.warns || []).slice(); if (t.err) items.unshift('실행 오류: ' + t.err);
       return '<tr><td class="nm">' + link(k, t) + '</td><td>' + items.map(esc).join('<br>') + '</td></tr>'; }).join('') + '</table></div>'
       : '<p class="note">모든 모니터의 값이 점검을 통과했습니다.</p>';
-    var XS = { ok: ['일치', '#16a34a'], diff: ['불일치', '#dc2626'], date: ['기준일 다름', '#6b7280'], skip: ['값 없음', '#6b7280'] };
+    var XS = { ok: ['일치', '#16a34a'], diff: ['불일치', '#dc2626'], same: ['값 일치 · 날짜 표기 다름', '#16a34a'], date: ['기준일 달라 비교 안 함', '#6b7280'], skip: ['값 없음', '#6b7280'] };
     var xc = D.cross || [];
     var nm = function (k) { var t = D.tools[k]; return link(k, t || { title: k }); };
     var fmt = function (v) { return v == null ? '—' : typeof v === 'number' ? (Math.abs(v) >= 100 ? v.toFixed(1) : String(+v.toFixed(4))) : esc(v); };
