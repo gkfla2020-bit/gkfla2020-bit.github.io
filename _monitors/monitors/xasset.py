@@ -33,7 +33,7 @@ EQ = ["kospi", "kosdaq", "spx", "ndx", "nky", "sx5e", "hsi"]
 WIN = 60
 
 
-REQUIRED = ["kospi", "spx", "usdkrw"]  # 이 셋 중 하나라도 부족하면 페이지를 덮어쓰지 않는다
+REQUIRED = ["kospi", "usdkrw"]  # 이 둘 중 하나라도 부족하면 페이지를 덮어쓰지 않는다(해외 자산은 받은 것만 표시)
 
 
 def fetch(old: dict | None = None) -> tuple[dict, list[str]]:

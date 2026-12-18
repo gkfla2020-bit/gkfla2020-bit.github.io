@@ -1,10 +1,19 @@
-"""공식 공개 출처: 한국은행 ECOS(국내 지수·환율), 미국 세인트루이스 연준 FRED(미국 지수·금리·유가·VIX·비트코인)."""
+"""공식 공개 출처: 한국은행 ECOS(국내 지수·환율), 미 재무부(국채 금리), 뉴욕 연준(SOFR·EFFR),
+세인트루이스 연준 FRED(미국 지수·유가·VIX·비트코인·신용 스프레드·달러지수).
+
+FRED 그래프 CSV는 GitHub Actions 러너에서 응답하지 않을 때가 있다. 한 번 시간이 초과되면
+그 실행에서는 FRED를 다시 부르지 않는다. FRED_KEY 환경변수(무료 공식 API 키)가 있으면 공식 API를 쓴다."""
 from __future__ import annotations
-import csv, io, re
+import csv, io, json, os, re
 from datetime import date, timedelta
 from monitors import ecos, http
 
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={start}"
+FRED_API = "https://api.stlouisfed.org/fred/series/observations?series_id={sid}&api_key={key}&file_type=json&observation_start={start}"
+TSY = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{y}/all"
+       "?type={t}&field_tdr_date_value={y}&page&_format=csv")
+NYFED = "https://markets.newyorkfed.org/api/rates/all/search.json?startDate={a}&endDate={b}&type=rate"
+_down = set()  # 이번 실행에서 응답하지 않은 출처
 
 # key -> ("ecos", 통계표, 항목 이름 정규식, 예비 코드) 또는 ("fred", 계열 ID)
 SRC = {
@@ -12,7 +21,7 @@ SRC = {
     "kosdaq": ("ecos", "802Y001", r"^(KOSDAQ|코스닥)(지수)?$", "0089000"),
     "usdkrw": ("ecos", "731Y001", r"미국\s*달러", "0000001"),
     "spx": ("fred", "SP500"), "ndx": ("fred", "NASDAQCOM"), "nky": ("fred", "NIKKEI225"),
-    "wti": ("fred", "DCOILWTICO"), "ust10": ("fred", "DGS10"), "vix": ("fred", "VIXCLS"), "btc": ("fred", "CBBTCUSD"),
+    "wti": ("fred", "DCOILWTICO"), "ust10": ("treasury", "y10"), "vix": ("fred", "VIXCLS"), "btc": ("fred", "CBBTCUSD"),
 }
 
 
@@ -29,7 +38,96 @@ def parse_fred(txt: str) -> dict:
 
 
 def fred(sid: str, start: date) -> dict:
-    return parse_fred(http.get(FRED.format(sid=sid, start=start.isoformat()), tries=3).decode("utf-8"))
+    key = os.environ.get("FRED_KEY", "").strip()
+    if key:
+        j = json.loads(http.get(FRED_API.format(sid=sid, key=key, start=start.isoformat()), tries=3).decode("utf-8"))
+        out = {}
+        for o in j.get("observations", []):
+            try:
+                out[o["date"]] = float(o["value"])
+            except (KeyError, ValueError):
+                continue
+        return out
+    if "fred" in _down:
+        raise RuntimeError("FRED가 이번 실행에서 응답하지 않아 건너뜀")
+    try:
+        return parse_fred(http.get(FRED.format(sid=sid, start=start.isoformat()), tries=2, timeout=30).decode("utf-8"))
+    except RuntimeError as e:
+        if "timed out" in str(e) or "timeout" in str(e).lower():
+            _down.add("fred")
+        raise
+
+
+TSY_COLS = {"1 mo": "m1", "3 mo": "m3", "6 mo": "m6", "1 yr": "y1", "2 yr": "y2", "3 yr": "y3", "5 yr": "y5",
+            "7 yr": "y7", "10 yr": "y10", "20 yr": "y20", "30 yr": "y30"}
+TSY_REAL = {"5 yr": "r5", "7 yr": "r7", "10 yr": "r10", "20 yr": "r20", "30 yr": "r30"}
+
+
+def parse_treasury(txt: str, cols: dict) -> dict:
+    """미 재무부 CSV: Date 열은 MM/DD/YYYY, 만기 열 이름은 '10 Yr'(실질은 '10 YR')."""
+    rows = list(csv.reader(io.StringIO(txt.lstrip("\ufeff"))))
+    if not rows:
+        return {}
+    head = [h.strip().strip('"').lower() for h in rows[0]]
+    if "date" not in head:
+        return {}
+    di = head.index("date")
+    idx = {cols[h]: i for i, h in enumerate(head) if h in cols}
+    out = {}
+    for r in rows[1:]:
+        m = re.fullmatch(r"(\d{2})/(\d{2})/(\d{4})", (r[di] if len(r) > di else "").strip())
+        if not m:
+            continue
+        d = f"{m.group(3)}-{m.group(1)}-{m.group(2)}"
+        for k, i in idx.items():
+            try:
+                out.setdefault(d, {})[k] = float(r[i])
+            except (IndexError, ValueError):
+                continue
+    return out
+
+
+def treasury(start: date, today: date, real: bool = False) -> dict:
+    """연도별로 받는다(전체 기간 한 번에 받는 주소는 막혀 있다)."""
+    t = "daily_treasury_real_yield_curve" if real else "daily_treasury_yield_curve"
+    out = {}
+    for y in range(start.year, today.year + 1):
+        txt = http.get(TSY.format(y=y, t=t), tries=3, timeout=40).decode("utf-8", "replace")
+        for d, v in parse_treasury(txt, TSY_REAL if real else TSY_COLS).items():
+            if d >= start.isoformat():
+                out[d] = v
+    return out
+
+
+def parse_nyfed(j) -> dict:
+    """뉴욕 연준 기준금리 JSON에서 {종류: {날짜: %}}. 목록 안 effectiveDate·type·percentRate만 쓴다."""
+    out = {}
+    def walk(o):
+        if isinstance(o, dict):
+            if "effectiveDate" in o and "type" in o and o.get("percentRate") is not None:
+                try:
+                    out.setdefault(str(o["type"]).upper(), {})[o["effectiveDate"][:10]] = float(o["percentRate"])
+                except (TypeError, ValueError):
+                    pass
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(j)
+    return out
+
+
+def nyfed(start: date, today: date) -> dict:
+    out = {}
+    a = start
+    while a <= today:
+        b = min(today, a + timedelta(days=365))
+        j = json.loads(http.get(NYFED.format(a=a.isoformat(), b=b.isoformat()), tries=3, timeout=40).decode("utf-8"))
+        for k, v in parse_nyfed(j).items():
+            out.setdefault(k, {}).update(v)
+        a = b + timedelta(days=1)
+    return out
 
 
 def ecos_daily(stat: str, pat: str, fallback: str, start: date, end: date) -> tuple[dict, str]:
@@ -48,6 +146,11 @@ def history(key: str, since: str | None, today: date) -> tuple[dict, str]:
     if not src:
         raise RuntimeError("공식 출처 없음")
     start = date.fromisoformat(since) - timedelta(days=10) if since else today - timedelta(days=5 * 365 + 10)
+    if src[0] == "treasury":
+        d = {k: v[src[1]] for k, v in treasury(start, today).items() if src[1] in v}
+        if not d:
+            raise RuntimeError("미 재무부 빈 응답")
+        return d, "미 재무부"
     if src[0] == "fred":
         d = fred(src[1], start)
         if not d:
