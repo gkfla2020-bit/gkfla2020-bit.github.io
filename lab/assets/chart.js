@@ -1,5 +1,6 @@
 /* LabChart: Canvas2D 차트 도우미 (외부 라이브러리 없음) */
 var LabChart = (function () {
+  function ok(v) { return v != null && isFinite(v); }  // null은 isFinite(null)===true라 0으로 그려지므로 따로 거른다
   function css(name, fb) {
     var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     return v || fb;
@@ -46,8 +47,8 @@ var LabChart = (function () {
     var font = css('--chart-font', '12px Inter, system-ui, sans-serif'), bold = css('--chart-font-bold', '600 12px Inter, system-ui, sans-serif');
     var series = o.series || [], scat = o.scatter || [];
     var xs = [], ys = [];
-    series.forEach(function (s) { s.data.forEach(function (p) { if (isFinite(p[1])) { xs.push(p[0]); ys.push(p[1]); } }); });
-    scat.forEach(function (s) { s.data.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
+    series.forEach(function (s) { s.data.forEach(function (p) { if (ok(p[1])) { xs.push(p[0]); ys.push(p[1]); } }); });
+    scat.forEach(function (s) { s.data.forEach(function (p) { if (ok(p[1])) { xs.push(p[0]); ys.push(p[1]); } }); });
     (o.points || []).forEach(function (p) { xs.push(p.x); ys.push(p.y); });
     if (!xs.length) return;
     var x0 = o.xMin != null ? o.xMin : Math.min.apply(null, xs), x1 = o.xMax != null ? o.xMax : Math.max.apply(null, xs);
@@ -80,11 +81,11 @@ var LabChart = (function () {
     });
     scat.forEach(function (s) {
       g.fillStyle = s.color; g.globalAlpha = s.alpha || .35;
-      s.data.forEach(function (p) { g.beginPath(); g.arc(X(p[0]), Y(p[1]), s.r || 2, 0, 7); g.fill(); });
+      s.data.forEach(function (p) { if (!ok(p[1])) return; g.beginPath(); g.arc(X(p[0]), Y(p[1]), s.r || 2, 0, 7); g.fill(); });
       g.globalAlpha = 1;
     });
     series.forEach(function (s) {
-      var d = s.data.filter(function (p) { return isFinite(p[1]); }); if (!d.length) return;
+      var d = s.data.filter(function (p) { return ok(p[1]); }); if (!d.length) return;
       if (s.bar) {
         var bw = Math.max(1, Math.abs(X(x0 + s.bar) - X(x0)) * 0.8);
         g.fillStyle = s.color; g.globalAlpha = s.alpha || .85;
@@ -115,7 +116,7 @@ var LabChart = (function () {
         var bi = 0, bd = Infinity;
         for (var i = 0; i < s.data.length; i++) { var dd = Math.abs(s.data[i][0] - xv); if (dd < bd) { bd = dd; bi = i; } }
         var p = s.data[bi]; if (best == null) best = p[0];
-        rows.push('<div><i style="background:' + s.color + '"></i>' + s.name + ' <b>' + (o.tipFmt || yf)(p[1]) + '</b></div>');
+        rows.push('<div><i style="background:' + s.color + '"></i>' + s.name + ' <b>' + (ok(p[1]) ? (o.tipFmt || yf)(p[1]) : '—') + '</b></div>');
       });
       if (best != null) {
         g.strokeStyle = muted; g.globalAlpha = .6; g.beginPath(); g.moveTo(X(best), T); g.lineTo(X(best), T + ph); g.stroke(); g.globalAlpha = 1;

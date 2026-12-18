@@ -63,7 +63,7 @@
       s.push({ name: nm + ' ' + past.date, data: lin, color: COL.gy, width: 1.3 });
     }
     legend($('lgCurve'), s.concat([{ name: '금리 ' + D.date, color: COL.ink }]));
-    var pts = D.curve.pts.map(function (p) { return { x: sx(p[0]), y: p[1], r: 3.5, color: COL.ink, label: [2, 10, 30].indexOf(p[0]) >= 0 ? p[1].toFixed(2) : '' }; });
+    var pts = D.curve.pts.filter(function (p) { return p[1] != null; }).map(function (p) { return { x: sx(p[0]), y: p[1], r: 3.5, color: COL.ink, label: [2, 10, 30].indexOf(p[0]) >= 0 ? p[1].toFixed(2) : '' }; });
     ch.curve.set({ series: s, points: pts, xMin: sx(1 / 12), xMax: sx(30), xTicks: function () { return [1 / 12, 0.5, 1, 2, 3, 5, 7, 10, 20, 30].map(sx); },
       xFmt: function (v) { var t = v * v; return t < 1 ? Math.round(t * 12) + 'M' : Math.round(t) + 'Y'; },
       tipX: function (v) { var t = v * v; return '만기 ' + (t < 1 ? Math.round(t * 12) + '개월' : t.toFixed(t < 10 ? 2 : 1) + '년'); },

@@ -69,7 +69,7 @@
   function fitted() {
     var F = D.fit, s = [{ name: '곡선 맞춤', color: COL.acc, width: 1.8, data: F.grid.map(function (t, i) { return [t, F.y[i]]; }) }];
     var p = F.pts.map(function (q) { var b = null; D.board.forEach(function (x) { if (x.tenor === q[0]) b = x; });
-      return { x: q[0], y: q[1], r: 4.5, color: b && b.resid != null ? (b.resid > 0 ? COL.tl : COL.red) : COL.ink, label: b && b.resid_z != null && Math.abs(b.resid_z) >= 1 ? b.name + ' ' + (b.resid > 0 ? '+' : '') + b.resid.toFixed(1) : '' }; });
+      return { x: q[0], y: q[1], r: 4.5, color: b && b.resid != null ? (b.resid > 0 ? COL.tl : COL.red) : COL.ink, label: b && b.resid_z != null && b.resid != null && Math.abs(b.resid_z) >= 1 ? b.name + ' ' + (b.resid > 0 ? '+' : '') + b.resid.toFixed(1) : '' }; });
     legend($('lgFt'), s.concat([{ name: '곡선보다 쌈(실제 금리가 높음)', color: COL.tl }, { name: '비쌈', color: COL.red }]));
     ch.Ft.set({ series: s, points: p, xFmt: function (v) { return v.toFixed(0) + 'Y'; }, tipX: function (v) { return v.toFixed(2) + '년'; }, yFmt: function (v) { return v.toFixed(2); }, tipFmt: function (v) { return v.toFixed(3) + '%'; } });
     $('ftInfo').innerHTML = '<span class="k">맞춤</span><span>Nelson-Siegel · 수준 ' + f(F.b[0], 2) + ' · 기울기 ' + f(F.b[1], 2) + ' · 곡률 ' + f(F.b[2], 2) + ' · λ ' + f(F.lam, 2) + '</span>' +
