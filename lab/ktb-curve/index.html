@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>국고채 수익률 곡선 모니터 — 정하림</title>
+<meta name="description" content="한국은행 ECOS 시장금리로 영업일 아침 자동 갱신되는 국고채 수익률 곡선 모니터: 곡선, 금리 변화, 스프레드, 주성분, DV01">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준일 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Monitor · Fixed Income · 영업일 아침 자동 갱신</span><span class="m">ECOS 817Y002 · 이력 <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>국고채 수익률 곡선 <em>모니터</em></h1>
+<p class="lede">한국은행 경제통계시스템에서 시장금리를 매일 받아 곡선을 다시 맞추고, 만기별 변화·스프레드·주성분·DV01을 한 화면에 모았습니다. 페이지는 열어 두면 5분마다 새 값이 있는지 확인합니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>7</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c8 r2" id="p1"><div class="ch"><span class="no">§1</span><h3>Yield Curve · 수익률 곡선</h3><span class="sp"></span>
+<div class="seg" id="cmp"><button data-h="1w">1W</button><button data-h="1m" class="on">1M</button><button data-h="ytd">YTD</button><button data-h="1y">1Y</button></div></div>
+<div class="lg" id="lgCurve"></div><div><canvas id="cCurve" role="img" aria-label="오늘 국고채 수익률 곡선과 맞춤 곡선, 선도금리, 비교 시점 곡선. 같은 숫자는 옆 표에 있습니다."></canvas></div><div class="kv" id="nsInfo"></div>
+<p class="note">점은 오늘 고시 금리, 실선은 Nelson-Siegel 맞춤 곡선, 점선은 맞춤 곡선에서 나온 순간 선도금리입니다. 만기축은 단기가 보이도록 제곱근 눈금입니다.</p></section>
+<section class="card c4 r2" id="p2"><div class="ch"><span class="no">§2</span><h3>Rate Monitor · 금리 %, 변화 bp</h3></div>
+<div class="tw"><table id="tMon"></table></div><p class="note">초록은 금리 상승, 빨강은 하락입니다. 열 머리에 마우스를 올리면 비교 기준일이 보입니다.</p></section>
+<section class="card c4" id="p3"><div class="ch"><span class="no">§3</span><h3>History · %</h3><span class="sp"></span>
+<div class="seg" id="rng1"><button data-n="65">3M</button><button data-n="130">6M</button><button data-n="260" class="on">1Y</button><button data-n="520">2Y</button></div></div>
+<div class="lg" id="lgTs"></div><div><canvas id="cTs" role="img" aria-label="국고채 3·10·30년과 CD 금리 추이. 같은 숫자는 옆 표에 있습니다."></canvas></div></section>
+<section class="card c4" id="p4"><div class="ch"><span class="no">§4</span><h3>Spreads · bp</h3><span class="sp"></span>
+<div class="seg" id="rng2"><button data-n="65">3M</button><button data-n="130">6M</button><button data-n="260" class="on">1Y</button><button data-n="520">2Y</button></div></div>
+<div class="lg" id="lgSp"></div><div><canvas id="cSp" role="img" aria-label="주요 금리 스프레드 추이. 같은 숫자는 옆 표에 있습니다."></canvas></div></section>
+<section class="card c4" id="p5"><div class="ch"><span class="no">§5</span><h3>PCA · 수준 · 기울기 · 곡률</h3></div>
+<div class="lg" id="lgPca"></div><div><canvas id="cPca" role="img" aria-label="주성분별 만기 적재값. 같은 숫자는 옆 표에 있습니다."></canvas></div><div class="tw"><table id="tPca"></table></div><p class="note" id="pcaNote"></p></section>
+<section class="card c6" id="p6"><div class="ch"><span class="no">§6</span><h3>Duration · DV01</h3></div>
+<div class="tw"><table id="tDur"></table></div><p class="note">오늘 금리로 액면 발행한 반기 이표채를 가정했습니다. DV01과 ±10bp 손익은 액면 1억원 기준입니다.</p></section>
+<section class="card c6" id="p7"><div class="ch"><span class="no">§7</span><h3>Spread Board · 1년 범위</h3></div>
+<div class="tw"><table id="tSpr"></table></div><p class="note">범위는 최근 1년 최저(0%)와 최고(100%) 사이에서 지금 값이 어디쯤인지입니다.</p></section>
+</main>
+<footer>자료: 한국은행 경제통계시스템(ECOS) 817Y002 시장금리(일별). GitHub Actions가 영업일 아침마다 받아서 계산합니다. 투자 권유가 아닙니다.<br>
+<span id="links"><a href="data/history.csv">전체 이력 CSV</a> · <a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/history.csv">이력 CSV</a>는 바로 받을 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>

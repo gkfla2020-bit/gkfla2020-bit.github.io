@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마켓 모니터 — 정하림</title>
+<meta name="description" content="영업일마다 공개 데이터로 자동 갱신되는 금융 모니터 모음: 국고채 수익률 곡선, 크로스에셋 리스크">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/base.css">
+<style>
+.tools{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:22px}@media (max-width:640px){.tools{grid-template-columns:1fr}}
+.tool{display:block;text-decoration:none;color:inherit;background:var(--card-bg);border:1px solid var(--border-heavy);border-radius:12px;padding:20px 22px;transition:border-color .2s,transform .2s}
+.tool:hover{border-color:var(--accent);transform:translateY(-2px)}
+.tool h2{font-family:var(--font-serif);font-weight:400;font-size:1.45rem;margin:4px 0 6px}.tool h2 em{color:var(--accent)}
+.tool p{color:var(--text-secondary);font-size:.86rem;margin:0 0 14px;line-height:1.7}
+.tool .kv{border-top:1px solid var(--border-medium);padding-top:10px}
+</style></head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="eyebrow"><span>Live Monitors · 영업일 하루 세 번 자동 갱신</span><span class="m">GitHub Actions · 공개 데이터만 사용</span></div>
+<div class="head"><div><h1>마켓 <em>모니터</em></h1>
+<p class="lede">공개 API에서 시세와 금리를 받아 GitHub Actions가 계산하고, 이 페이지들이 열려 있는 동안 새 값을 다시 불러옵니다. 계산 코드와 테스트는 <a href="https://github.com/gkfla2020-bit/gkfla2020-bit.github.io/tree/main/_monitors" target="_blank" rel="noopener">저장소</a>에 함께 있습니다.</p></div></div>
+<div class="tools">
+<a class="tool" href="ktb-curve/"><div class="ch"><span class="no">01</span><h3>Fixed Income</h3></div><h2>국고채 수익률 곡선 <em>모니터</em></h2>
+<p>한국은행 ECOS 시장금리로 Nelson-Siegel 곡선, 만기별 변화, 스프레드, 주성분, DV01을 계산합니다.</p><div class="kv" id="s1"><span class="k">불러오는 중</span><span></span></div></a>
+<a class="tool" href="cross-asset/"><div class="ch"><span class="no">02</span><h3>Cross-Asset Risk</h3></div><h2>크로스에셋 리스크 <em>모니터</em></h2>
+<p>주가지수·환율·원자재·금리·VIX의 변동성 백분위, 상관, 낙폭과 원화 위험 균형 포트폴리오를 봅니다.</p><div class="kv" id="s2"><span class="k">불러오는 중</span><span></span></div></a>
+</div>
+<footer>정보 제공용 화면이며 투자 권유가 아닙니다.</footer>
+</div>
+<script>
+(function(){
+  function f(v,n){return v==null?'—':(+v).toFixed(n)}
+  function s(v,n,u){return v==null?'—':(v>0?'+':'')+(+v).toFixed(n)+(u||'')}
+  function kv(id,rows){document.getElementById(id).innerHTML=rows.map(function(r){return '<span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span>'}).join('')}
+  fetch('summary.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    var k=j['ktb-curve'],x=j['cross-asset'];
+    if(k)kv('s1',[['기준일',k.date],['국고 3년 / 10년',f(k.ktb3,3)+' / '+f(k.ktb10,3)+'%'],['10년−3년',f(k.s10_3_bp,1)+'bp'],['전일 10년',s(k.d1_ktb10_bp,1,'bp')]]);
+    if(x)kv('s2',[['기준일',x.date],['위험 온도',x.temp==null?'—':x.temp+' / 100'],['코스피 / S&P 500',s(x.kospi_d1,2,'%')+' / '+s(x.spx_d1,2,'%')],['원/달러',f(x.usdkrw,1)]]);
+  }).catch(function(){['s1','s2'].forEach(function(id){document.getElementById(id).innerHTML='<span class="k">요약을 불러오지 못했습니다</span><span></span>'})});
+})();
+</script>
+</body></html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>크로스에셋 리스크 모니터 — 정하림</title>
+<meta name="description" content="주식·환율·원자재·금리·변동성 지표를 매일 받아 수익률, 변동성, 상관, 낙폭, 원화 위험 균형 포트폴리오를 보여 주는 자동 갱신 모니터">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.grp td{font:.56rem var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);background:var(--bg-soft);padding:5px 8px}
+.old{color:var(--text-faint);font-size:.66rem;margin-left:4px}
+.heat td,.heat th{text-align:center;padding:4px 2px;font-size:.66rem;min-width:30px}.heat th{letter-spacing:.04em}.heat td:first-child,.heat th:first-child{text-align:left;padding-left:6px}
+.heat td.d{color:var(--text-faintest)}
+.zb{display:inline-block;width:64px;height:6px;background:var(--border-medium);border-radius:3px;position:relative;vertical-align:middle;margin-right:6px}.zb i{position:absolute;top:0;height:6px;border-radius:3px}.zb:after{content:"";position:absolute;left:50%;top:-2px;height:10px;border-left:1px solid var(--text-faint)}
+.temp{display:flex;align-items:center;gap:14px;margin:4px 0 10px}.temp .bar{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--up),#f59e0b,var(--down));position:relative}.temp .bar i{position:absolute;top:-4px;width:3px;height:16px;background:var(--text);border-radius:1px;margin-left:-1px}
+.wbar{display:flex;height:22px;border-radius:5px;overflow:hidden;margin:6px 0 2px}.wbar span{display:flex;align-items:center;justify-content:center;font:.62rem var(--font-mono);color:#fff;white-space:nowrap;overflow:hidden}
+.pcols{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media (max-width:700px){.pcols{grid-template-columns:1fr}}
+</style>
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준일 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Monitor · Cross-Asset Risk · 영업일 하루 세 번 자동 갱신</span><span class="m">Yahoo Finance · ECOS · 이력 <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>크로스에셋 리스크 <em>모니터</em></h1>
+<p class="lede">한국·미국·유럽·아시아 주가지수와 환율, 금·원유, 비트코인, 미국과 한국 10년 금리, VIX를 매일 받아 변동성이 평소보다 높은지, 자산끼리 얼마나 같이 움직이는지, 원화 투자자의 분산 포트폴리오가 어떻게 바뀌는지 한 화면에 모았습니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>7</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c8 r2" id="p1"><div class="ch"><span class="no">§1</span><h3>Performance · 1년 누적, 시작=100</h3><span class="sp"></span>
+<div class="seg" id="grp"><button data-g="eq" class="on">주식</button><button data-g="mix">자산군</button></div>
+<div class="seg" id="ccy"><button data-c="local" class="on">현지 통화</button><button data-c="krw">원화 환산</button></div></div>
+<div class="lg" id="lgPerf"></div><div><canvas id="cPerf" role="img" aria-label="지난 1년 자산별 누적 성과. 같은 숫자는 옆 표에 있습니다."></canvas></div>
+<p class="note">원화 환산은 달러 자산(S&amp;P 500, 나스닥, 금, 원유, 비트코인)에 원/달러 변화를 곱한 값입니다. 다른 통화 자산은 현지 통화 그대로 둡니다.</p></section>
+<section class="card c4 r2" id="p2"><div class="ch"><span class="no">§2</span><h3>Market Board · 변화 %, 금리는 bp</h3></div>
+<div class="tw"><table id="tBoard"></table></div><p class="note">초록은 오름, 빨강은 내림입니다. 시장마다 휴일이 달라 기준일보다 앞선 값은 날짜를 따로 적었습니다.</p></section>
+<section class="card c6" id="p3"><div class="ch"><span class="no">§3</span><h3>Correlation · 일간 변화 상관</h3><span class="sp"></span>
+<div class="seg" id="cw"><button data-w="60d" class="on">60일</button><button data-w="1y">1년</button></div></div>
+<div class="tw"><table class="heat" id="tCorr"></table></div>
+<p class="note">두 자산이 모두 거래한 날만 써서 계산합니다. 파랑은 같이 움직임, 빨강은 반대로 움직임입니다. 금리는 수익률이 아니라 금리 변화라서, 채권 가격과는 부호가 반대입니다.</p></section>
+<section class="card c6" id="p4"><div class="ch"><span class="no">§4</span><h3>Volatility · 60일 연율</h3></div>
+<div class="temp"><span class="mono" id="tempV">-</span><span class="bar"><i id="tempI"></i></span><span class="mono" style="color:var(--text-faint);font-size:.66rem">위험 온도</span></div>
+<div class="tw"><table id="tVol"></table></div>
+<p class="note">백분위는 지난 3년 동안의 60일 변동성 중 지금 값의 위치입니다. 오늘 변화는 60일 변동성으로 나눈 크기(z)라서, ±2를 넘으면 드문 움직임입니다. 위험 온도는 주가지수 변동성 백분위와 VIX의 1년 백분위를 평균한 값입니다.</p></section>
+<section class="card c6" id="p5"><div class="ch"><span class="no">§5</span><h3>Rolling Correlation · 60일</h3></div>
+<div class="lg" id="lgRc"></div><div><canvas id="cRc" role="img" aria-label="코스피와 국고 10년 금리, S&P 500과 미국 10년 금리, 코스피와 원/달러의 60일 롤링 상관"></canvas></div>
+<p class="note">주가와 금리 변화의 상관이 양(+)이면 주식과 채권이 서로 위험을 덜어 줍니다. 음(−)으로 넘어가면 둘이 같이 빠지는 국면입니다.</p></section>
+<section class="card c6" id="p6"><div class="ch"><span class="no">§6</span><h3>Rolling Volatility · 60일 연율 %</h3></div>
+<div class="lg" id="lgRv"></div><div><canvas id="cRv" role="img" aria-label="코스피, S&P 500, 원/달러, 금의 60일 롤링 변동성"></canvas></div></section>
+<section class="card c12" id="p7"><div class="ch"><span class="no">§7</span><h3>KRW Risk Parity · 원화 투자자 예시 포트폴리오</h3></div>
+<div id="port"></div>
+<p class="note">코스피, S&amp;P 500(원화), 국고채 10년, 금(원화) 네 자산에 위험을 똑같이 나눈 비중입니다. 국고채 수익률은 듀레이션 8년으로 근사한 값입니다. 지난 1년 일간 수익률로 계산한 예시이며 투자 권유가 아닙니다.</p></section>
+</main>
+<footer>출처: Yahoo Finance 일별 종가(지연 시세), 한국은행 경제통계시스템(국고채 10년). 시장마다 마감 시각과 휴일이 달라 같은 기준일이라도 반영 시점이 다릅니다. 이 화면은 정보 제공용입니다.<br>
+<span id="links"><a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/latest.json">계산 결과 JSON</a>은 바로 볼 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>

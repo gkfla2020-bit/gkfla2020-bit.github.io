@@ -1,0 +1,48 @@
+name: market monitors
+# /lab/ 의 금융 모니터를 공개 데이터로 다시 계산해 커밋한다. 코드는 _monitors/ 에 있다.
+on:
+  schedule:
+    # 한국 시간 07:40, 09:40, 12:40 (영업일). 미국장 마감 뒤 아침, 국내 금리 고시 뒤, 점심 무렵
+    - cron: "40 22 * * 0-4"
+    - cron: "40 0 * * 1-5"
+    - cron: "40 3 * * 1-5"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "_monitors/monitors/**"
+      - "_monitors/update.py"
+      - ".github/workflows/market-monitors.yml"
+permissions:
+  contents: write
+concurrency:
+  group: market-monitors
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: _monitors
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests
+      - name: fetch and rebuild
+        env:
+          ECOS_KEY: ${{ secrets.ECOS_KEY }}
+        run: python update.py
+      - name: commit if changed
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lab _monitors/state
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "monitors: data $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M') KST"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1
