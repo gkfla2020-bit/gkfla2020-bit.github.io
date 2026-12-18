@@ -86,14 +86,21 @@ def main() -> int:
     order = [t[0] for t in TOOLS]
     st = {k: st[k] for k in sorted(st, key=lambda k: order.index(k) if k in order else 99)
           if os.path.exists(os.path.join(ROOT, "monitors", dict((t[0], t[1]) for t in TOOLS).get(k, "_") + ".py"))}
-    os.makedirs(os.path.dirname(sp), exist_ok=True)
-    json.dump({"checked_kst": now.strftime("%Y-%m-%d %H:%M"), "fixture": bool(a.fixture), "tools": st},
-              open(sp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     # 허브 페이지가 읽는 요약(기존 값 위에 덮어씀)
     p = paths.docs("summary.json")
     os.makedirs(paths.DOCS, exist_ok=True)
     old = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
     old.update(hub)
+    xc = quality.cross(old)
+    for r in xc:
+        if r["state"] == "diff":
+            msg = f"{r['label']}: {r['a']} {r['va']} vs {r['b']} {r['vb']} ({r['da']})"
+            print(f"   대조 불일치 {msg}")
+            if os.environ.get("GITHUB_ACTIONS"):
+                print(f"::warning title=대조::{msg}")
+    os.makedirs(os.path.dirname(sp), exist_ok=True)
+    json.dump({"checked_kst": now.strftime("%Y-%m-%d %H:%M"), "fixture": bool(a.fixture), "tools": st, "cross": xc},
+              open(sp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     json.dump(old, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     if fails:
         print("실패:", ", ".join(fails))

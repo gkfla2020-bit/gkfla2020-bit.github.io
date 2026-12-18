@@ -53,3 +53,13 @@ def test_short_raises():
         assert False
     except RuntimeError:
         pass
+
+
+def test_loan_average_must_sit_between_corp_and_household():
+    import pytest
+    ms = [f"2025-{m:02d}" for m in range(1, 13)]
+    H = {"corp": {m: 4.2 for m in ms}, "hh": {m: 4.6 for m in ms}, "loan": {m: 4.4 for m in ms}}
+    bankrate._check_mix(H, ms)              # 사이에 있으면 통과
+    H["loan"] = {m: 2.9 for m in ms}         # 수신 금리 같은 엉뚱한 계열
+    with pytest.raises(RuntimeError):
+        bankrate._check_mix(H, ms)

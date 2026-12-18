@@ -107,3 +107,38 @@ def status(prev: dict, tool: str, ok: bool, summary: dict | None, now: datetime,
             p["age_days"] = (now.date() - date.fromisoformat(p["data_date"])).days
             p["stale"] = p["age_days"] > MAX_AGE.get(tool, DEFAULT_AGE)
     return p
+
+
+# 같은 원자료를 서로 다른 모니터가 따로 받아 계산한다. 같은 기준일인데 값이 다르면 어느 한쪽의 받기·계산이 틀린 것이다.
+# (모니터 A, 항목, 모니터 B, 항목, 허용 오차, 설명)
+CROSS = [
+    ("ktb-curve", "ktb3", "ktb-scenario", "ktb3", 0.0005, "국고채 3년(%)"),
+    ("ktb-curve", "ktb10", "ktb-scenario", "ktb10", 0.0005, "국고채 10년(%)"),
+    ("ktb-curve", "credit_aa_bp", "money", "aa_ktb_bp", 0.15, "회사채 AA− 스프레드(bp)"),
+    ("ktb-curve", "credit_aa_bp", "credit", "aa", 0.15, "회사채 AA− 스프레드(bp)"),
+    ("kr-macro", "base", "policy", "kr_anchor", 0.0005, "한국은행 기준금리(%)"),
+    ("kr-equity", "kospi", "greeks", "spot", 0.01, "코스피 종가"),
+    ("kr-equity", "kospi_d1", "cross-asset", "kospi_d1", 0.01, "코스피 하루 변화(%)"),
+    ("money", "cd91", "greeks", "rate", 0.0005, "CD 91일(%)"),
+    ("money", "cd91", "ktb-rv", "fund", 0.0005, "CD 91일(%)"),
+    ("fx", "usd", "cross-asset", "usdkrw", 0.05, "원/달러 매매기준율"),
+    ("us-rates", "ff", "us-liquidity", "effr", 0.0005, "연방기금 실효금리(%)"),
+]
+
+
+def cross(summ: dict) -> list[dict]:
+    """두 모니터의 요약에서 같은 값을 비교한다. 기준일이 다르면 비교하지 않고 그렇게 표시한다."""
+    out = []
+    for a, fa, b, fb, tol, label in CROSS:
+        sa, sb = summ.get(a) or {}, summ.get(b) or {}
+        va, vb = sa.get(fa), sb.get(fb)
+        row = {"a": a, "fa": fa, "b": b, "fb": fb, "label": label, "va": va, "vb": vb,
+               "da": str(data_date(sa) or ""), "db": str(data_date(sb) or "")}
+        if not (_num(va) and _num(vb)):
+            row["state"] = "skip"
+        elif row["da"] != row["db"]:
+            row["state"] = "date"
+        else:
+            row["state"] = "ok" if abs(float(va) - float(vb)) <= tol else "diff"
+        out.append(row)
+    return out

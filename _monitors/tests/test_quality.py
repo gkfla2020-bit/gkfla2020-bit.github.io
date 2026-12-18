@@ -51,3 +51,14 @@ def test_every_tool_has_title_and_fixture_summaries_pass():
         for k, v in json.load(open(p, encoding="utf-8")).items():
             if v.get("generated_kst") == "fixture":
                 assert quality.check(k, v, date.fromisoformat((v.get("date") or "2026-12-18")[:10]))["warns"] == [], k
+
+
+def test_cross_check_flags_disagreement_and_skips_other_dates():
+    s = {"ktb-curve": {"date": "2026-12-17", "ktb3": 3.51, "ktb10": 3.645},
+         "ktb-scenario": {"date": "2026-12-17", "ktb3": 3.51, "ktb10": 3.70},
+         "us-rates": {"date": "2026-12-17", "ff": 4.14}, "us-liquidity": {"date": "2026-12-16", "effr": 4.14}}
+    got = {(r["fa"], r["b"]): r["state"] for r in quality.cross(s)}
+    assert got[("ktb3", "ktb-scenario")] == "ok"
+    assert got[("ktb10", "ktb-scenario")] == "diff"
+    assert got[("ff", "us-liquidity")] == "date"
+    assert got[("base", "policy")] == "skip"

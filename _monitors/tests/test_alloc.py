@@ -28,7 +28,10 @@ def test_indices_and_stats():
         assert abs(a["total"] - (x[-1] - 1) * 100) < 1e-3
         assert a["mdd"] <= 0
     # 달러 지수는 원/달러 환율 비율과 같아야 한다
-    fx = L("fixture_fx.json")["hist"]["usd"]
+    # 고시일 기준 환율을 코스피 거래일로 하루 당긴 값과 비교한다
+    from monitors import altsrc
+    eq = L("fixture_equity.json")["hist"]
+    fx = altsrc.to_trade_day(L("fixture_fx.json")["hist"]["usd"], alloc._byday(eq).keys())
     assert abs(d["index"]["usd"][-1] - fx[d["dates"][-1]] / fx[d["dates"][0]]) < 1e-5
     c = np.array(d["corr"])
     assert np.allclose(c, c.T) and np.allclose(np.diag(c), 1)

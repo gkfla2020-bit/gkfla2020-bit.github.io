@@ -55,3 +55,13 @@ def test_short_history_raises():
     except RuntimeError:
         return
     assert False
+
+
+def test_pick_ignores_ecos_footnote_marks():
+    # 2026-12-18 실제 실행에서 본 ECOS 항목 이름(끝에 각주 '1)'이 붙음)
+    names = ["KOSDAQ지수", "KOSPI지수", "거래대금(유가증권시장)1)", "거래대금(코스닥시장)1)", "거래량(유가증권시장)1)",
+             "시가총액(유가증권시장)", "외국인순매수(유가증권시장)1)", "외국인순매수(코스닥시장)1)"]
+    items = [{"CYCLE": "D", "ITEM_NAME": n, "ITEM_CODE": str(i)} for i, n in enumerate(names)]
+    got = {k: (equity.pick(items, pat) or {}).get("ITEM_NAME") for k, pat, *_ in equity.SERIES}
+    assert got["tv_k"] == "거래대금(유가증권시장)1)" and got["tv_q"] == "거래대금(코스닥시장)1)"
+    assert got["cap_k"] == "시가총액(유가증권시장)" and got["frn_q"] == "외국인순매수(코스닥시장)1)"

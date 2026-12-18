@@ -6,7 +6,7 @@ from __future__ import annotations
 import json, os
 from datetime import date
 import numpy as np
-from . import paths
+from . import paths, altsrc
 
 EQ, MONEY, KTB, US, FX = (paths.state(x) for x in ("equity.json", "money.json", "ktb.json", "usrates.json", "fx.json"))
 DOCS = paths.docs("alloc")
@@ -48,6 +48,9 @@ def _stats(idx: np.ndarray, years: float, rf: float):
 
 def build(eq: dict, money: dict, ktb: dict, us: dict, fx: dict, generated: str) -> dict:
     E, M, K, U, X = (_byday(x.get("hist", {})) for x in (eq, money, ktb, us, fx))
+    # 환율 고시일을 국내 거래일(코스피 날짜) 기준으로 하루 당긴다(altsrc.to_trade_day 참고)
+    if E and X:
+        X = altsrc.to_trade_day(X, E.keys())
     need = [(E, "kospi"), (M, "ktb3"), (M, "cd91"), (X, "usd"), (U, "y10")]
     days = sorted(set.intersection(*[{d for d, v in S.items() if v.get(k) is not None} for S, k in need]))
     has10 = sum(1 for d in days if K.get(d, {}).get("ktb10") is not None) >= len(days) * 0.95

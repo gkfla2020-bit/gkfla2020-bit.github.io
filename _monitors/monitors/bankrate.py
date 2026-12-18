@@ -14,18 +14,20 @@ DOCS = paths.docs("bank-rates")
 # key, 통계표, 이름 정규식(공백 제거 후 비교), 표시 이름, 묶음
 SERIES = [
     ("base", "722Y001", r"^한국은행기준금리$|^기준금리$", "한국은행 기준금리", "policy"),
-    ("loan", "121Y006", r"^대출평균$|^총대출$", "대출 평균", "loan"),
+    ("loan", "121Y006", r"^대출평균|^총대출", "대출 평균", "loan"),
     ("corp", "121Y006", r"^기업대출$", "기업대출", "loan"),
     ("large", "121Y006", r"^대기업$|^대기업대출$", "대기업", "loan"),
     ("sme", "121Y006", r"^중소기업$|^중소기업대출$", "중소기업", "loan"),
     ("hh", "121Y006", r"^가계대출$", "가계대출", "loan"),
     ("mort", "121Y006", r"^주택담보대출$", "주택담보대출", "loan"),
-    ("credit", "121Y006", r"^일반신용대출$", "일반신용대출", "loan"),
+    ("credit", "121Y006", r"^일반신용대출|^신용대출", "일반신용대출", "loan"),
     ("dep", "121Y002", r"^저축성수신$", "저축성 수신 평균", "dep"),
     ("td", "121Y002", r"^정기예금$", "정기예금", "dep"),
     ("cd_iss", "121Y002", r"^CD$|^양도성예금증서$", "CD 발행", "dep"),
 ]
 NAME = {s[0]: s[3] for s in SERIES}
+# 이름으로 못 찾을 때 쓰는 예비 코드. 121Y006은 BECBLA01 대출 평균, 02 기업, 03 가계 순서다(02·03은 실제 실행에서 이름으로 확인).
+FALLBACK = {"base": "0101000", "loan": "BECBLA01"}
 GROUP = {s[0]: s[4] for s in SERIES}
 YEARS = 8
 
@@ -58,12 +60,12 @@ def fetch(state: dict, today: date) -> list[str]:
                 lists[stat] = []
                 log.append(f"{stat} 항목 목록 실패: {str(e)[:80]}")
         it = pick(lists[stat], pat)
+        if not it and k in FALLBACK:
+            it = {"ITEM_CODE": FALLBACK[k], "ITEM_NAME": "예비코드"}
         if not it:
-            if k == "base":
-                it = {"ITEM_CODE": "0101000", "ITEM_NAME": "예비코드"}
-            else:
-                log.append(f"{k} 항목을 이름으로 못 찾음 ({stat})")
-                continue
+            names = [f"{r.get('ITEM_CODE')} {r.get('ITEM_NAME')}" for r in lists[stat] if r.get("CYCLE") == "M"][:25]
+            log.append(f"{k} 항목을 이름으로 못 찾음 ({stat}) · 월 항목: {' | '.join(names)}")
+            continue
         code = it["ITEM_CODE"]
         state["codes"][k] = f"{stat}/{code} {it.get('ITEM_NAME', '')}".strip()
         h = state["hist"].setdefault(k, {})
@@ -131,12 +133,23 @@ def passthrough(H: dict, months: list[str]) -> dict | None:
             "dir": "인상" if up else "인하", "rows": rows}
 
 
+def _check_mix(H: dict, months: list[str]):
+    """대출 평균은 기업대출과 가계대출의 가중평균이라 둘 사이(±0.3%p)에 있어야 한다.
+    항목 코드를 잘못 잡았을 때 엉뚱한 계열로 화면을 덮어쓰지 않도록 최근 12개월을 확인한다."""
+    c, h = H.get("corp", {}), H.get("hh", {})
+    bad = [m for m in months[-12:] if m in c and m in h
+           and not (min(c[m], h[m]) - 0.3 <= H["loan"][m] <= max(c[m], h[m]) + 0.3)]
+    if len(bad) > 2:
+        raise RuntimeError(f"대출 평균이 기업·가계 대출 금리 사이를 벗어남({', '.join(bad[:3])}…) — 항목 코드 확인 필요")
+
+
 def build(state: dict, generated: str) -> dict:
     H = state["hist"]
     months = _months(H)
     if len(months) < 24:
         raise RuntimeError(f"대출·수신 금리 이력 부족({len(months)}개월)")
     last = months[-1]
+    _check_mix(H, months)
     m1, y1 = _shift(last, -1), _shift(last, -12)
     Hc = dict(H)  # 기준금리는 바뀐 달만 있어도 매달 값으로 이어 쓴다
     Hc["base"] = {m: _base_at(H, m) for m in months if _base_at(H, m) is not None}

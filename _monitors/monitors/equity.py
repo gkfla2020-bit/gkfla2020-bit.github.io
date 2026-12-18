@@ -32,7 +32,9 @@ def load() -> dict:
 
 
 def pick(items, pat):
-    hit = [r for r in items if r.get("CYCLE") == "D" and re.search(pat, re.sub(r"\s+", "", r.get("ITEM_NAME") or ""))]
+    # ECOS 이름 끝의 각주 표시(예: '거래대금(유가증권시장)1)')는 떼고 비교한다
+    norm = lambda t: re.sub(r"\d+\)$", "", re.sub(r"\s+", "", t or ""))
+    hit = [r for r in items if r.get("CYCLE") == "D" and re.search(pat, norm(r.get("ITEM_NAME")))]
     return hit[0] if hit else None
 
 

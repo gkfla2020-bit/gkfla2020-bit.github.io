@@ -160,3 +160,17 @@ def history(key: str, since: str | None, today: date) -> tuple[dict, str]:
     if not d:
         raise RuntimeError(f"ECOS {tag} 빈 응답")
     return d, f"ECOS {tag}"
+
+
+def to_trade_day(h: dict, cal) -> dict:
+    """ECOS 731Y001(매매기준율)은 고시일 D에 전 영업일 서울 외환시장의 평균 환율을 적는다.
+    같은 날 마감한 코스피·국고채와 하루 단위로 묶을 때는 cal(국내 거래일 목록)에서 D 바로 앞 날짜로 옮긴다.
+    cal에 D보다 앞선 날이 없으면 버린다. 같은 거래일로 두 고시일이 몰리면 늦은 고시일 값을 쓴다."""
+    import bisect
+    cal = sorted(set(cal))
+    out = {}
+    for d in sorted(h):
+        i = bisect.bisect_left(cal, d)
+        if i > 0:
+            out[cal[i - 1]] = h[d]
+    return out

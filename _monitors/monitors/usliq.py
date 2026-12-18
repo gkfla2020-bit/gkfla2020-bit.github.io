@@ -13,7 +13,8 @@ DOCS = paths.docs("us-liquidity")
 
 API = "https://markets.newyorkfed.org/api"
 RATES = API + "/rates/all/search.json?startDate={a}&endDate={b}&type=rate"
-RP = API + "/rp/all/all/results/search.json?startDate={a}&endDate={b}"
+RP = API + "/rp/results/search.json?startDate={a}&endDate={b}"  # 레포·역레포 모두. 응답의 operationType으로 나눈다
+RP_OLD = API + "/rp/all/all/results/search.json?startDate={a}&endDate={b}"
 SOMA = API + "/soma/summary.json"
 RATE_KEYS = ["SOFR", "EFFR", "OBFR", "TGCR", "BGCR"]
 NAME = {"SOFR": "SOFR 담보 1일", "EFFR": "연방기금 실효금리", "OBFR": "은행 간 1일(OBFR)", "TGCR": "3자 국채 레포(TGCR)", "BGCR": "일반담보 레포(BGCR)"}
@@ -125,7 +126,15 @@ def fetch(state: dict, today: date) -> list[str]:
     try:
         n = 0
         for a, b in _chunks(s1, today):
-            got = parse_rp(http.get_json(RP.format(a=a, b=b), tries=3, timeout=60))
+            got = None
+            for url in (RP, RP_OLD):   # 첫 경로가 거절되면(400) 예전 경로로 한 번 더
+                try:
+                    got = parse_rp(http.get_json(url.format(a=a, b=b), tries=2, timeout=60))
+                    break
+                except RuntimeError as e:
+                    err = e
+            if got is None:
+                raise err
             for k in ("rrp", "repo"):
                 state[k].update(got[k]); n += len(got[k])
         log.append(f"레포·역레포 {n}건 (역레포 누적 {len(state['rrp'])})")

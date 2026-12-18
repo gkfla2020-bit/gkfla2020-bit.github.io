@@ -29,6 +29,15 @@
       var t = D.tools[k], items = (t.warns || []).slice(); if (t.err) items.unshift('실행 오류: ' + t.err);
       return '<tr><td class="nm">' + link(k, t) + '</td><td>' + items.map(esc).join('<br>') + '</td></tr>'; }).join('') + '</table></div>'
       : '<p class="note">모든 모니터의 값이 점검을 통과했습니다.</p>';
+    var XS = { ok: ['일치', '#16a34a'], diff: ['불일치', '#dc2626'], date: ['기준일 다름', '#6b7280'], skip: ['값 없음', '#6b7280'] };
+    var xc = D.cross || [];
+    var nm = function (k) { var t = D.tools[k]; return link(k, t || { title: k }); };
+    var fmt = function (v) { return v == null ? '—' : typeof v === 'number' ? (Math.abs(v) >= 100 ? v.toFixed(1) : String(+v.toFixed(4))) : esc(v); };
+    $('xc').innerHTML = xc.length ? '<div class="tw"><table><tr><th>항목</th><th>모니터 A</th><th>값</th><th>모니터 B</th><th>값</th><th>판정</th></tr>' + xc.map(function (r) {
+      var s = XS[r.state] || XS.skip;
+      return '<tr><td class="nm">' + esc(r.label) + '</td><td>' + nm(r.a) + '<br><small class="zero">' + esc(r.da || '—') + '</small></td><td>' + fmt(r.va) +
+        '</td><td>' + nm(r.b) + '<br><small class="zero">' + esc(r.db || '—') + '</small></td><td>' + fmt(r.vb) + '</td><td>' + badge(s) + '</td></tr>'; }).join('') + '</table></div>'
+      : '<p class="note">대조 결과가 아직 없습니다. 다음 실행부터 기록됩니다.</p>';
     $('sDate').textContent = D.fixture ? '예시' : D.checked_kst + ' KST'; $('sRows').textContent = keys.length + '개';
   }
   function setLive(cls, txt) { $('dot').className = 'dot ' + cls; $('live').textContent = txt; }
@@ -51,7 +60,7 @@
   }
   document.addEventListener('keydown', function (e) {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
-    var n = +e.key; if (n >= 1 && n <= 2) { var p = $('p' + n); if (!p) return; p.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    var n = +e.key; if (n >= 1 && n <= 4) { var p = $('p' + n); if (!p) return; p.scrollIntoView({ behavior: 'smooth', block: 'center' });
       [].forEach.call(document.querySelectorAll('.card'), function (x) { x.classList.toggle('focus', x === p); }); }
   });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && mode === 'live' && !window.MON_INLINE && left < POLL - 30) poll(); });

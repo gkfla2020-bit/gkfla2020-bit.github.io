@@ -118,6 +118,10 @@ def erc(C: np.ndarray, iters: int = 500) -> np.ndarray:
 
 
 def build(data: dict, generated: str) -> dict:
+    # 원/달러(ECOS 매매기준율)는 고시일이 실제 거래일보다 하루 늦다. 코스피·국고채와 같은 날로 맞춘다.
+    cal = set(data.get("kospi") or {}) | set(data.get("ktb10") or {})
+    if data.get("usdkrw") and cal:
+        data = {**data, "usdkrw": altsrc.to_trade_day(data["usdkrw"], cal)}
     keys = [k for k, *_ in ASSETS if k in data and len(data[k]) > 30]
     dates, P = _panel(data, keys)
     kind = {k: META[k]["kind"] for k in keys}

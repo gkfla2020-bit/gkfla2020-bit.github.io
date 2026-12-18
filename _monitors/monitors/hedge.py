@@ -4,7 +4,7 @@ CD 91일 − SOFR로 계산한다. 실제 스와프포인트에는 통화 베이
 from __future__ import annotations
 import json, os
 import numpy as np
-from . import paths
+from . import paths, altsrc
 
 KTB = paths.state("ktb.json")
 US = paths.state("usrates.json")
@@ -41,6 +41,8 @@ def _ser(days, a, nd=3):
 
 def build(ktb: dict, us: dict, fx: dict, generated: str) -> dict:
     kh, uh, xh = ktb.get("hist", {}), us.get("hist", {}), fx.get("hist", {}).get("usd", {})
+    if kh and xh:  # 매매기준율 고시일 → 실제 거래일
+        xh = altsrc.to_trade_day(xh, kh.keys())
     days = [d for d in sorted(set(kh) & set(uh) & set(xh))
             if _get(kh, d, "cd91") is not None and _get(kh, d, "ktb10") is not None and _get(uh, d, "y10") is not None
             and (_get(uh, d, "sofr") is not None or _get(uh, d, "ff") is not None)]
