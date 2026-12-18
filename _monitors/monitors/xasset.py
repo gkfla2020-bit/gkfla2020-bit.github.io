@@ -3,7 +3,7 @@ from __future__ import annotations
 import json, os
 import numpy as np
 from datetime import date, timedelta
-from monitors import http, yahoo
+from monitors import altsrc, http, yahoo
 
 from . import paths
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -33,17 +33,31 @@ EQ = ["kospi", "kosdaq", "spx", "ndx", "nky", "sx5e", "hsi"]
 WIN = 60
 
 
-def fetch() -> tuple[dict, list[str]]:
-    data, log = {}, []
+REQUIRED = ["kospi", "spx", "usdkrw"]  # 이 셋 중 하나라도 부족하면 페이지를 덮어쓰지 않는다
+
+
+def fetch(old: dict | None = None) -> tuple[dict, list[str]]:
+    """공식 출처(ECOS·FRED)가 있는 자산은 거기서 이어 받고, 나머지만 Yahoo에 한 번씩 요청한다."""
+    data, log, old = {}, [], old or {}
+    today = http.now_kst().date()
     for k, sym, *_ in ASSETS:
         if sym is None:
             continue
+        prev = old.get(k) or {}
+        if k in altsrc.SRC:
+            try:
+                got, tag = altsrc.history(k, max(prev) if prev else None, today)
+                data[k] = {**prev, **got}
+                log.append(f"{k} {tag}: {len(got)}행 받음, 누적 {len(data[k])}행")
+                continue
+            except Exception as e:
+                log.append(f"{k} 공식 출처 실패: {str(e)[:100]}")
         try:
             rows = yahoo.closes(sym)
             data[k] = dict(rows)
-            log.append(f"{k} {sym}: {len(rows)}행")
+            log.append(f"{k} Yahoo {sym}: {len(rows)}행")
         except RuntimeError as e:
-            log.append(f"{k} 실패: {e}")
+            log.append(f"{k} 실패: Yahoo {str(e)[:100]}")
     # 국고채 10년은 같은 실행에서 받은 ECOS 이력을 다시 쓴다
     if os.path.exists(KTB_STATE):
         h = json.load(open(KTB_STATE, encoding="utf-8"))["hist"]
@@ -219,31 +233,41 @@ def build(data: dict, generated: str) -> dict:
         temp = float(np.mean(parts)) if vix_pct is None else float((np.mean(parts) + vix_pct) / 2)
 
     # 원화 투자자 예시 포트폴리오: 코스피, S&P(원화), 국고 10년(근사), 금(원화) — 1년 공분산으로 위험 균형 비중
+    # 금처럼 받지 못한 자산은 빼고 남은 자산(최소 3개)으로 계산한다
     port = None
-    need = ["kospi", "spx", "ktb10", "gold", "usdkrw"]
-    if all(k in keys for k in need):
-        jk = {k: keys.index(k) for k in need}
+    legs = [("kospi", "코스피"), ("spx", "S&P 500 (원화)"), ("ktb10", "국고채 10년 (근사)"), ("gold", "금 (원화)")]
+    legs = [(k, nm) for k, nm in legs if k in keys]
+    if len(legs) >= 3 and "usdkrw" in keys:
+        jfx = keys.index("usdkrw")
         rows = []
         for i in range(len(dates)):
             if dates[i] < refs["1y"]:
                 continue
-            r_k, r_s, dy, r_g, r_fx = (R[i, jk[k]] for k in need)
-            y = _last_before(dates[: i + 1], P[: i + 1, jk["ktb10"]], dates[i])
-            bond = None if np.isnan(dy) or y is None else (y / 100 / 252 - 8.0 * dy / 1e4)  # 듀레이션 8 근사 + 이자
-            fx = 0.0 if np.isnan(r_fx) else r_fx
-            row = [r_k, (r_s + fx) if not np.isnan(r_s) else np.nan, bond if bond is not None else np.nan, (r_g + fx) if not np.isnan(r_g) else np.nan]
+            fx = 0.0 if np.isnan(R[i, jfx]) else R[i, jfx]
+            row = []
+            for k, _ in legs:
+                j = keys.index(k)
+                r = R[i, j]
+                if k == "ktb10":  # 금리 변화(bp)를 듀레이션 8 근사 채권 수익률로
+                    y = _last_before(dates[: i + 1], P[: i + 1, j], dates[i])
+                    row.append(np.nan if np.isnan(r) or y is None else y / 100 / 252 - 8.0 * r / 1e4)
+                elif k == "kospi":
+                    row.append(r)
+                else:  # 달러 자산은 원화로
+                    row.append(r + fx if not np.isnan(r) else np.nan)
             if not any(np.isnan(row)):
                 rows.append(row)
         X = np.array(rows)
         if len(X) > 120:
+            n = len(legs)
             C = np.cov(X, rowvar=False) * 252
             w = erc(C)
             rc = w * (C @ w) / (w @ C @ w)
             pr = X @ w
             var95 = float(-np.percentile(pr, 5) * 100)
             cvar = float(-pr[pr <= np.percentile(pr, 5)].mean() * 100)
-            eqw = np.ones(4) / 4
-            port = {"names": ["코스피", "S&P 500 (원화)", "국고채 10년 (근사)", "금 (원화)"], "w": [float(v) for v in w], "rc": [float(v) for v in rc],
+            eqw = np.ones(n) / n
+            port = {"keys": [k for k, _ in legs], "names": [nm for _, nm in legs], "w": [float(v) for v in w], "rc": [float(v) for v in rc],
                     "vol": float(np.sqrt(w @ C @ w) * 100), "vol_eq": float(np.sqrt(eqw @ C @ eqw) * 100),
                     "rc_eq": [float(v) for v in eqw * (C @ eqw) / (eqw @ C @ eqw)], "var95": var95, "cvar95": cvar, "n": int(len(X)),
                     "ret1y": float((np.exp(np.log1p(pr).sum()) - 1) * 100)}
@@ -279,15 +303,17 @@ def run(fixture: str | None = None) -> dict:
     if fixture:
         data, generated = json.load(open(fixture, encoding="utf-8")), "fixture"
     else:
-        data, log = fetch()
+        old = json.load(open(STATE, encoding="utf-8")) if os.path.exists(STATE) else {}
+        data, log = fetch(old)
         for line in log:
             print("  xasset", line)
         # 이번에 못 받은 자산은 지난번 저장분으로 채운다
-        if os.path.exists(STATE):
-            old = json.load(open(STATE, encoding="utf-8"))
-            for k, v in old.items():
-                if k not in data:
-                    data[k] = v
+        for k, v in old.items():
+            if k not in data:
+                data[k] = v
+        miss = [k for k in REQUIRED if len(data.get(k) or {}) < 300]
+        if miss:  # 핵심 자산 없이 만든 화면은 올리지 않는다(지난 화면 유지)
+            raise RuntimeError("핵심 자산 이력이 부족해 갱신하지 않음: " + ", ".join(miss))
         generated = http.now_kst().strftime("%Y-%m-%d %H:%M")
     out = build(data, generated)
     write(data, out)

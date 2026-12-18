@@ -13,7 +13,7 @@ def history(sym: str, rng: str = "5y") -> dict:
     last = None
     for u in (URL, ALT):
         try:
-            j = http.get_json(u.format(sym=sym.replace("^", "%5E").replace("=", "%3D"), rng=rng), tries=3)
+            j = http.get_json(u.format(sym=sym.replace("^", "%5E").replace("=", "%3D"), rng=rng), tries=1)
             r = j["chart"]["result"][0]
             off = int(r["meta"].get("gmtoffset", 0))
             day = lambda t: datetime.fromtimestamp(int(t) + off, tz=timezone.utc).date().isoformat()
@@ -36,8 +36,10 @@ def history(sym: str, rng: str = "5y") -> dict:
                 if e.get("amount"):
                     out["div"][day(e["date"])] = out["div"].get(day(e["date"]), 0.0) + float(e["amount"])
             return out
-        except Exception as e:  # 다른 호스트로 한 번 더
+        except Exception as e:  # 다른 호스트로 한 번 더. 요청 제한(429)이면 거기서 멈춘다
             last = e
+            if "429" in str(e):
+                break
     raise RuntimeError(f"{sym}: {last}")
 
 

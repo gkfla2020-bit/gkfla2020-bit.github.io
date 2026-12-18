@@ -92,12 +92,13 @@
   }
   function port() {
     var p = D.port, el = $('port');
-    if (!p) { el.innerHTML = '<p class="note">네 자산의 1년 이력이 모두 모이면 표시합니다.</p>'; return; }
+    if (!p) { el.innerHTML = '<p class="note">코스피, S&P 500, 국고채, 금 가운데 세 자산 이상의 1년 이력이 모이면 표시합니다.</p>'; return; }
+    var eqp = Math.round(100 / p.names.length);
     var col = [C.acc, C.ink, '#14b8a6', '#ca8a04'];
     function bar(ws, lab) { return '<div class="wbar" role="img" aria-label="' + lab + ': ' + p.names.map(function (n, i) { return n + ' ' + (ws[i] * 100).toFixed(0) + '%'; }).join(', ') + '">' + ws.map(function (w, i) { var v = Math.max(0, w); return '<span style="width:' + (v * 100) + '%;background:' + col[i] + '">' + (v > .07 ? (w * 100).toFixed(0) + '%' : '') + '</span>'; }).join('') + '</div>'; }
     var lg = '<div class="lg">' + p.names.map(function (n, i) { return '<span><i style="background:' + col[i] + '"></i>' + n + '</span>'; }).join('') + '</div>';
     el.innerHTML = lg + '<div class="pcols"><div><div class="ch"><h3>위험 균형 비중</h3></div>' + bar(p.w, '위험 균형 비중') +
-      '<div class="ch" style="margin-top:10px"><h3>같은 비중(25%씩)일 때 위험 기여</h3></div>' + bar(p.rc_eq, '같은 비중일 때 위험 기여') + '</div>' +
+      '<div class="ch" style="margin-top:10px"><h3>같은 비중(' + eqp + '%씩)일 때 위험 기여</h3></div>' + bar(p.rc_eq, '같은 비중일 때 위험 기여') + '</div>' +
       '<div><table><tr><th>지표</th><th>위험 균형</th><th>같은 비중</th></tr>' +
       '<tr><td class="nm">연 변동성</td><td class="last">' + num(p.vol, 1) + '%</td><td>' + num(p.vol_eq, 1) + '%</td></tr>' +
       '<tr><td class="nm">하루 VaR 95%</td><td>' + num(p.var95, 2) + '%</td><td>—</td></tr>' +
