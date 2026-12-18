@@ -12,11 +12,13 @@
 .tool h2{font-family:var(--font-serif);font-weight:400;font-size:1.45rem;margin:4px 0 6px}.tool h2 em{color:var(--accent)}
 .tool p{color:var(--text-secondary);font-size:.86rem;margin:0 0 14px;line-height:1.7}
 .tool .kv{border-top:1px solid var(--border-medium);padding-top:10px}
+.hst{display:inline-flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:14px;padding:7px 12px;border:1px solid var(--border-medium);border-radius:6px;font:12px 'Space Mono',monospace;color:var(--text-secondary);text-decoration:none}.hst:hover{border-color:var(--accent)}.hst b{color:var(--text)}.hst .w{color:#d97706}.hst .x{color:#dc2626}.tool .flag{font:11px 'Space Mono',monospace;color:#d97706;margin-left:auto}
 </style></head><body><div class="wrap">
 <p class="back"><a href="/">← 블로그</a></p>
 <div class="eyebrow"><span>Live Monitors · 영업일 하루 세 번 자동 갱신</span><span class="m">GitHub Actions · 공개 데이터만 사용</span></div>
 <div class="head"><div><h1>마켓 <em>모니터</em></h1>
-<p class="lede">공개 API에서 시세와 금리를 받아 GitHub Actions가 계산하고, 이 페이지들이 열려 있는 동안 새 값을 다시 불러옵니다. 계산 코드와 테스트는 <a href="https://github.com/gkfla2020-bit/gkfla2020-bit.github.io/tree/main/_monitors" target="_blank" rel="noopener">저장소</a>에 함께 있습니다.</p></div></div>
+<p class="lede">공개 API에서 시세와 금리를 받아 GitHub Actions가 계산하고, 이 페이지들이 열려 있는 동안 새 값을 다시 불러옵니다. 계산 코드와 테스트는 <a href="https://github.com/gkfla2020-bit/gkfla2020-bit.github.io/tree/main/_monitors" target="_blank" rel="noopener">저장소</a>에 함께 있습니다.</p>
+<a class="hst" href="status/" id="hst"><span>모니터 상태 불러오는 중</span></a></div></div>
 <div class="tools">
 <a class="tool" href="ktb-curve/"><div class="ch"><span class="no">01</span><h3>Fixed Income</h3></div><h2>국고채 수익률 곡선 <em>모니터</em></h2>
 <p>한국은행 ECOS 시장금리로 Nelson-Siegel 곡선, 만기별 변화, 스프레드, 주성분, DV01을 계산합니다.</p><div class="kv" id="s1"><span class="k">불러오는 중</span><span></span></div></a>
@@ -86,6 +88,12 @@
     if(A)kv('s20',[['기준일',A.date],['백테스트 기간',A.first+'부터 · '+A.n_days+'영업일'],['코스피 · 미 국채(환오픈) 연',s(A.kospi_cagr,1)+'% · '+s(A.ust10_cagr,1)+'%'],['주식·채권 63일 상관',f(A.sb_corr,2)]]);
     if(g)kv('s10',[['점검일',g.date],['켜진 조건',g.n_on+'개 (경보 '+g.n_alert+')'],['오늘 새로',g.n_new+'개'],['맨 위',g.top||'없음']]);
   }).catch(function(){['s1','s2','s4','s5','s6','s7','s8','s9','s10','s11','s12','s13','s14','s15','s16','s17','s18','s19','s20'].forEach(function(id){document.getElementById(id).innerHTML='<span class="k">요약을 불러오지 못했습니다</span><span></span>'})});
+  fetch('status/data/latest.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(S){
+    var T=S.tools||{},ks=Object.keys(T),n={ok:0,w:0,x:0};
+    ks.forEach(function(k){var t=T[k],bad=!t.ok?'x':(t.stale||(t.warns&&t.warns.length))?'w':'ok';n[bad]++;
+      if(bad!=='ok'){var a=document.querySelector('a.tool[href="'+k+'/"] .ch');if(a)a.insertAdjacentHTML('beforeend','<span class="flag">'+(bad==='x'?'갱신 실패':t.stale?'지연':'점검 경고')+'</span>')}});
+    document.getElementById('hst').innerHTML='<span>모니터 상태</span><span>정상 <b>'+n.ok+'</b></span><span class="w">경고·지연 <b>'+n.w+'</b></span><span class="x">실패 <b>'+n.x+'</b></span><span>마지막 점검 <b>'+(S.fixture?'예시':S.checked_kst.slice(5))+'</b> →</span>';
+  }).catch(function(){document.getElementById('hst').innerHTML='<span>모니터 상태 보기 →</span>'});
 })();
 </script>
 </body></html>

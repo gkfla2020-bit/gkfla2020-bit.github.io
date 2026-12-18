@@ -4,7 +4,7 @@
   var COL = {};
   function palette() { var c = LabChart.css; COL = { acc: c('--accent', '#2563eb'), cy: '#f59e0b', ink: c('--text', '#0a2540'), mg: '#8b5cf6', gy: c('--text-faint', '#94a3b8'), red: '#dc2626', tl: '#0d9488' }; }
   var POLL = 300, D = null, prevVals = {}, ch = {}, left = POLL, mode = 'live';
-  var TOOL = { 'ktb-curve': '국고채 커브', 'cross-asset': '크로스에셋', 'kr-macro': '한국 거시', 'us-rates': '미국 금리', fx: '환율', money: '단기자금·신용', 'us-liquidity': '달러 유동성', 'bank-rates': '예대금리' };
+  var TOOL = { 'ktb-curve': '국고채 커브', 'cross-asset': '크로스에셋', 'kr-macro': '한국 거시', 'us-rates': '미국 금리', fx: '환율', money: '단기자금·신용', 'us-liquidity': '달러 유동성', 'bank-rates': '예대금리', 'kr-equity': '증시 수급', 'ktb-rv': '국고채 상대가치', 'ust-rv': '미 국채 상대가치', hedge: '환헤지', policy: '기준금리 경로', regime: '커브 국면', credit: '크레딧', 'covered-call': '커버드콜' };
   var LV = { alert: ['경보', '#dc2626'], watch: ['주의', '#d97706'], info: ['참고', 'var(--text-faint)'] };
   function f(v, n) { return v == null || !isFinite(v) ? '—' : (+v).toLocaleString('en-US', { minimumFractionDigits: n, maximumFractionDigits: n }); }
   function val(c) { if (c.value == null) return '—'; var n = Math.abs(c.value) >= 100 || c.unit === '일' || c.unit === '백분위' ? 0 : c.unit === '%' || c.unit === '%p' ? 2 : 1; return f(c.value, n) + (c.unit && c.unit !== '백분위' ? ' ' + c.unit : c.unit === '백분위' ? ' 백분위' : ''); }
