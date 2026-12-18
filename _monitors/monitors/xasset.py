@@ -21,7 +21,7 @@ ASSETS = [
     ("sx5e", "^STOXX50E", "유로스톡스 50", "주식", "price", "EUR"),
     ("hsi", "^HSI", "항셍", "주식", "price", "HKD"),
     ("usdkrw", "KRW=X", "원/달러", "환율", "price", "KRW"),
-    ("gold", "GC=F", "금 선물", "원자재", "price", "USD"),
+    ("gold", "GC=F", "금", "원자재", "price", "USD"),
     ("wti", "CL=F", "WTI 원유 선물", "원자재", "price", "USD"),
     ("btc", "BTC-USD", "비트코인", "가상자산", "price", "USD"),
     ("ust10", "^TNX", "미국 국채 10년", "금리", "rate", "USD"),
@@ -39,25 +39,32 @@ REQUIRED = ["kospi", "usdkrw"]  # 이 둘 중 하나라도 부족하면 페이�
 def fetch(old: dict | None = None) -> tuple[dict, list[str]]:
     """공식 출처(ECOS·FRED)가 있는 자산은 거기서 이어 받고, 나머지만 Yahoo에 한 번씩 요청한다."""
     data, log, old = {}, [], old or {}
+    src_old, src = dict(old.get("_src") or {}), {}
     today = http.now_kst().date()
     for k, sym, *_ in ASSETS:
         if sym is None:
             continue
         prev = old.get(k) or {}
-        if k in altsrc.SRC:
+        if k in altsrc.SRC or k in altsrc.ALT:
             try:
                 got, tag = altsrc.history(k, max(prev) if prev else None, today)
-                data[k] = {**prev, **got}
+                fam = tag.split()[0]
+                if prev and src_old.get(k) not in (None, fam):
+                    # 출처가 바뀌면(예: 선물 → 현물) 이어 붙이지 않고 같은 출처의 전체 이력으로 바꾼다
+                    got, tag = altsrc.history(k, None, today)
+                    fam, prev = tag.split()[0], {}
+                data[k], src[k] = {**prev, **got}, fam
                 log.append(f"{k} {tag}: {len(got)}행 받음, 누적 {len(data[k])}행")
                 continue
             except Exception as e:
-                log.append(f"{k} 공식 출처 실패: {str(e)[:100]}")
+                log.append(f"{k} 공개 출처 실패: {str(e)[:160]}")
         try:
             rows = yahoo.closes(sym)
-            data[k] = dict(rows)
+            data[k], src[k] = dict(rows), "Yahoo"
             log.append(f"{k} Yahoo {sym}: {len(rows)}행")
         except RuntimeError as e:
             log.append(f"{k} 실패: Yahoo {str(e)[:100]}")
+    data["_src"] = {**src_old, **src}
     # 국고채 10년은 같은 실행에서 받은 ECOS 이력을 다시 쓴다
     if os.path.exists(KTB_STATE):
         h = json.load(open(KTB_STATE, encoding="utf-8"))["hist"]

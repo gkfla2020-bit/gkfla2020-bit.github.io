@@ -25,6 +25,81 @@ SRC = {
 }
 
 
+# 주 출처가 실패하면 차례로 시도하는 열쇠 없는 공개 출처
+# cboe: Cboe가 공개하는 지수 일별 이력 CSV(VIX), stooq: Stooq 일별 CSV(지연 시세, 출처 표시 조건)
+CBOE = "https://cdn.cboe.com/api/global/us_indices/daily_prices/{sym}_History.csv"
+STOOQ = "https://stooq.com/q/d/l/?s={sym}&i=d&d1={start}"
+ALT = {
+    "vix": [("cboe", "VIX")],
+    "spx": [("stooq", "^spx")], "ndx": [("stooq", "^ndq")], "nky": [("stooq", "^nkx")], "hsi": [("stooq", "^hsi")],
+    "gold": [("stooq", "xauusd")], "wti": [("stooq", "cl.f")], "btc": [("stooq", "btcusd")],
+}
+
+
+def parse_cboe(txt: str) -> dict:
+    """Cboe 지수 이력: DATE,OPEN,HIGH,LOW,CLOSE (날짜는 MM/DD/YYYY). 종가만 쓴다."""
+    rows = list(csv.reader(io.StringIO(txt.lstrip("\ufeff"))))
+    if not rows:
+        return {}
+    head = [h.strip().upper() for h in rows[0]]
+    if "DATE" not in head or "CLOSE" not in head:
+        return {}
+    di, ci = head.index("DATE"), head.index("CLOSE")
+    out = {}
+    for r in rows[1:]:
+        m = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", (r[di] if len(r) > di else "").strip())
+        if not m:
+            continue
+        try:
+            out[f"{m.group(3)}-{int(m.group(1)):02d}-{int(m.group(2)):02d}"] = float(r[ci])
+        except (IndexError, ValueError):
+            continue
+    return out
+
+
+def parse_stooq(txt: str) -> dict:
+    """Stooq 일별 CSV: Date,Open,High,Low,Close[,Volume] (날짜는 YYYY-MM-DD). 없는 종목은 'No data' 한 줄."""
+    rows = list(csv.reader(io.StringIO(txt.lstrip("\ufeff"))))
+    if not rows:
+        return {}
+    head = [h.strip().lower() for h in rows[0]]
+    if "date" not in head or "close" not in head:
+        return {}
+    di, ci = head.index("date"), head.index("close")
+    out = {}
+    for r in rows[1:]:
+        d = (r[di] if len(r) > di else "").strip()
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):
+            continue
+        try:
+            v = float(r[ci])
+        except (IndexError, ValueError):
+            continue
+        if v > 0:
+            out[d] = v
+    return out
+
+
+def alt(kind: str, sym: str, start: date) -> dict:
+    if kind in _down:
+        raise RuntimeError(f"{kind}가 이번 실행에서 응답하지 않아 건너뜀")
+    try:
+        if kind == "cboe":
+            d = parse_cboe(http.get(CBOE.format(sym=sym), tries=2, timeout=30).decode("utf-8", "replace"))
+        elif kind == "stooq":
+            d = parse_stooq(http.get(STOOQ.format(sym=sym, start=f"{start:%Y%m%d}"), tries=2, timeout=30).decode("utf-8", "replace"))
+        else:
+            raise RuntimeError(f"모르는 출처 {kind}")
+    except RuntimeError as e:
+        if "timed out" in str(e) or "timeout" in str(e).lower():
+            _down.add(kind)
+        raise
+    d = {k: v for k, v in d.items() if k >= start.isoformat()}
+    if not d:
+        raise RuntimeError(f"{kind} {sym} 빈 응답")
+    return d
+
+
 def parse_fred(txt: str) -> dict:
     out = {}
     for row in csv.reader(io.StringIO(txt)):
@@ -142,10 +217,23 @@ def ecos_daily(stat: str, pat: str, fallback: str, start: date, end: date) -> tu
 
 def history(key: str, since: str | None, today: date) -> tuple[dict, str]:
     """since(이미 가진 마지막 날)가 있으면 그 열흘 전부터만 받는다. 없으면 약 5년."""
-    src = SRC.get(key)
-    if not src:
-        raise RuntimeError("공식 출처 없음")
     start = date.fromisoformat(since) - timedelta(days=10) if since else today - timedelta(days=5 * 365 + 10)
+    errs = []
+    if key in SRC:
+        try:
+            return _primary(key, start, today)
+        except Exception as e:
+            errs.append(str(e)[:80])
+    for kind, sym in ALT.get(key, []):
+        try:
+            return alt(kind, sym, start), f"{'Cboe' if kind == 'cboe' else 'Stooq'} {sym}"
+        except Exception as e:
+            errs.append(f"{kind} {sym}: {str(e)[:80]}")
+    raise RuntimeError(" / ".join(errs) or "출처 없음")
+
+
+def _primary(key: str, start: date, today: date) -> tuple[dict, str]:
+    src = SRC[key]
     if src[0] == "treasury":
         d = {k: v[src[1]] for k, v in treasury(start, today).items() if src[1] in v}
         if not d:
