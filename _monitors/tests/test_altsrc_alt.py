@@ -12,13 +12,24 @@ def test_parse_cboe_wrong_header():
     assert altsrc.parse_cboe("<html>error</html>") == {}
 
 
-def test_parse_stooq():
-    txt = "Date,Open,High,Low,Close,Volume\n2026-12-15,6800,6850,6790,6840.5,1000\n2026-12-16,6840,6870,6810,6820.25,900\n2026-12-17,1,1,1,0,0\n"
-    assert altsrc.parse_stooq(txt) == {"2026-12-15": 6840.5, "2026-12-16": 6820.25}
+def test_parse_coinbase():
+    raw = [[1797552000, 1, 2, 1.5, 98000.5, 10], [1797465600, 1, 2, 1.5, 97000.0, 10], ["bad"], [1797379200, 1, 2, 1, 0, 1]]
+    assert altsrc.parse_coinbase(raw) == {"2026-12-18": 98000.5, "2026-12-17": 97000.0}
 
 
-def test_parse_stooq_no_data():
-    assert altsrc.parse_stooq("No data") == {}
+def test_parse_coinbase_error_body():
+    assert altsrc.parse_coinbase({"message": "rate limited"}) == {}
+
+
+def test_coinbase_pages_by_290_days(monkeypatch):
+    urls = []
+    monkeypatch.setattr(altsrc.http, "get_json", lambda url, **kw: urls.append(url) or [])
+    altsrc.coinbase("BTC-USD", date(2025, 1, 1), date(2026, 12, 18))
+    assert len(urls) == 3 and "start=2025-01-01" in urls[0] and "end=2026-12-18" in urls[-1]
+
+
+def test_no_stooq_left():
+    assert all(kind in altsrc.SRC_NAME for v in altsrc.ALT.values() for kind, _ in v)
 
 
 def test_history_falls_back_in_order(monkeypatch):
@@ -28,7 +39,7 @@ def test_history_falls_back_in_order(monkeypatch):
         calls.append("primary")
         raise RuntimeError("FRED timed out")
 
-    def fake_alt(kind, sym, start):
+    def fake_alt(kind, sym, start, today=None):
         calls.append(kind)
         return {"2026-12-16": 16.8}
 
@@ -40,9 +51,9 @@ def test_history_falls_back_in_order(monkeypatch):
 
 
 def test_history_alt_only_key(monkeypatch):
-    monkeypatch.setattr(altsrc, "alt", lambda kind, sym, start: {"2026-12-16": 4400.0})
-    got, tag = altsrc.history("gold", "2026-12-10", date(2026, 12, 18))
-    assert tag == "Stooq xauusd"
+    monkeypatch.setattr(altsrc, "alt", lambda kind, sym, start, today=None: {"2026-12-16": 98000.0})
+    got, tag = altsrc.history("btc", "2026-12-10", date(2026, 12, 18))
+    assert tag == "Coinbase BTC-USD"
 
 
 def test_history_all_fail(monkeypatch):
@@ -51,14 +62,14 @@ def test_history_all_fail(monkeypatch):
     monkeypatch.setattr(altsrc, "alt", boom)
     import pytest
     with pytest.raises(RuntimeError):
-        altsrc.history("hsi", None, date(2026, 12, 18))
+        altsrc.history("btc", None, date(2026, 12, 18))
 
 
 def test_alt_skips_down_source(monkeypatch):
-    monkeypatch.setattr(altsrc, "_down", {"stooq"})
+    monkeypatch.setattr(altsrc, "_down", {"coinbase"})
     import pytest
     with pytest.raises(RuntimeError, match="건너뜀"):
-        altsrc.alt("stooq", "^spx", date(2026, 1, 1))
+        altsrc.alt("coinbase", "BTC-USD", date(2026, 1, 1))
 
 
 def test_fetch_refetches_when_source_changes(monkeypatch):
@@ -67,14 +78,14 @@ def test_fetch_refetches_when_source_changes(monkeypatch):
 
     def hist(k, since, today):
         seen.append((k, since))
-        if k == "gold":
-            return ({"2026-12-17": 4400.0}, "Stooq xauusd") if since else ({"2026-12-16": 4390.0, "2026-12-17": 4400.0}, "Stooq xauusd")
+        if k == "btc":
+            return ({"2026-12-17": 98000.0}, "Coinbase BTC-USD") if since else ({"2026-12-16": 97000.0, "2026-12-17": 98000.0}, "Coinbase BTC-USD")
         raise RuntimeError("없음")
 
     monkeypatch.setattr(altsrc, "history", hist)
     monkeypatch.setattr(xasset.yahoo, "closes", lambda sym: (_ for _ in ()).throw(RuntimeError("429")))
-    old = {"gold": {"2026-12-15": 4500.0, "2026-12-16": 4510.0}, "_src": {"gold": "Yahoo"}}
+    old = {"btc": {"2026-12-15": 90000.0, "2026-12-16": 91000.0}, "_src": {"btc": "Yahoo"}}
     data, log = xasset.fetch(old)
-    assert ("gold", None) in seen                      # 선물 이력 위에 현물을 잇지 않고 새로 받음
-    assert data["gold"] == {"2026-12-16": 4390.0, "2026-12-17": 4400.0}
-    assert data["_src"]["gold"] == "Stooq"
+    assert ("btc", None) in seen                      # 선물 이력 위에 현물을 잇지 않고 새로 받음
+    assert data["btc"] == {"2026-12-16": 97000.0, "2026-12-17": 98000.0}
+    assert data["_src"]["btc"] == "Coinbase"

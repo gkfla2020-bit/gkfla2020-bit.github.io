@@ -26,14 +26,15 @@ SRC = {
 
 
 # 주 출처가 실패하면 차례로 시도하는 열쇠 없는 공개 출처
-# cboe: Cboe가 공개하는 지수 일별 이력 CSV(VIX), stooq: Stooq 일별 CSV(지연 시세, 출처 표시 조건)
+# cboe: Cboe가 공개하는 지수 일별 이력 CSV(VIX), coinbase: Coinbase Exchange 공개 시세 API의 일봉(BTC-USD)
+# (Stooq 일별 CSV는 2026-12-18 실행에서 모든 종목이 빈 응답이라 뺐다)
 CBOE = "https://cdn.cboe.com/api/global/us_indices/daily_prices/{sym}_History.csv"
-STOOQ = "https://stooq.com/q/d/l/?s={sym}&i=d&d1={start}"
+COINBASE = "https://api.exchange.coinbase.com/products/{sym}/candles?granularity=86400&start={s}&end={e}"
 ALT = {
     "vix": [("cboe", "VIX")],
-    "spx": [("stooq", "^spx")], "ndx": [("stooq", "^ndq")], "nky": [("stooq", "^nkx")], "hsi": [("stooq", "^hsi")],
-    "gold": [("stooq", "xauusd")], "wti": [("stooq", "cl.f")], "btc": [("stooq", "btcusd")],
+    "btc": [("coinbase", "BTC-USD")],
 }
+SRC_NAME = {"cboe": "Cboe", "coinbase": "Coinbase"}
 
 
 def parse_cboe(txt: str) -> dict:
@@ -57,37 +58,40 @@ def parse_cboe(txt: str) -> dict:
     return out
 
 
-def parse_stooq(txt: str) -> dict:
-    """Stooq 일별 CSV: Date,Open,High,Low,Close[,Volume] (날짜는 YYYY-MM-DD). 없는 종목은 'No data' 한 줄."""
-    rows = list(csv.reader(io.StringIO(txt.lstrip("\ufeff"))))
-    if not rows:
-        return {}
-    head = [h.strip().lower() for h in rows[0]]
-    if "date" not in head or "close" not in head:
-        return {}
-    di, ci = head.index("date"), head.index("close")
+def parse_coinbase(raw) -> dict:
+    """Coinbase 일봉: [[unix초, 저가, 고가, 시가, 종가, 거래량], ...] (최근 것이 앞). 종가만, UTC 날짜로."""
+    from datetime import datetime, timezone
     out = {}
-    for r in rows[1:]:
-        d = (r[di] if len(r) > di else "").strip()
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):
-            continue
+    if not isinstance(raw, list):
+        return out
+    for r in raw:
         try:
-            v = float(r[ci])
-        except (IndexError, ValueError):
+            t, close = int(r[0]), float(r[4])
+        except (TypeError, ValueError, IndexError):
             continue
-        if v > 0:
-            out[d] = v
+        if close > 0:
+            out[datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d")] = close
     return out
 
 
-def alt(kind: str, sym: str, start: date) -> dict:
+def coinbase(sym: str, start: date, today: date) -> dict:
+    """한 번에 300개까지 주므로 290일씩 나눠 받는다."""
+    out, s = {}, start
+    while s <= today:
+        e = min(s + timedelta(days=289), today)
+        out.update(parse_coinbase(http.get_json(COINBASE.format(sym=sym, s=s.isoformat(), e=e.isoformat()), tries=2, timeout=30)))
+        s = e + timedelta(days=1)
+    return out
+
+
+def alt(kind: str, sym: str, start: date, today: date | None = None) -> dict:
     if kind in _down:
         raise RuntimeError(f"{kind}가 이번 실행에서 응답하지 않아 건너뜀")
     try:
         if kind == "cboe":
             d = parse_cboe(http.get(CBOE.format(sym=sym), tries=2, timeout=30).decode("utf-8", "replace"))
-        elif kind == "stooq":
-            d = parse_stooq(http.get(STOOQ.format(sym=sym, start=f"{start:%Y%m%d}"), tries=2, timeout=30).decode("utf-8", "replace"))
+        elif kind == "coinbase":
+            d = coinbase(sym, start, today or date.today())
         else:
             raise RuntimeError(f"모르는 출처 {kind}")
     except RuntimeError as e:
@@ -226,7 +230,7 @@ def history(key: str, since: str | None, today: date) -> tuple[dict, str]:
             errs.append(str(e)[:80])
     for kind, sym in ALT.get(key, []):
         try:
-            return alt(kind, sym, start), f"{'Cboe' if kind == 'cboe' else 'Stooq'} {sym}"
+            return alt(kind, sym, start, today), f"{SRC_NAME.get(kind, kind)} {sym}"
         except Exception as e:
             errs.append(f"{kind} {sym}: {str(e)[:80]}")
     raise RuntimeError(" / ".join(errs) or "출처 없음")

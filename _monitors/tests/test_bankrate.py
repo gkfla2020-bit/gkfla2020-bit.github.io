@@ -63,3 +63,14 @@ def test_loan_average_must_sit_between_corp_and_household():
     H["loan"] = {m: 2.9 for m in ms}         # 수신 금리 같은 엉뚱한 계열
     with pytest.raises(RuntimeError):
         bankrate._check_mix(H, ms)
+
+
+def test_pick_strips_footnote_markers():
+    from monitors import bankrate
+    items = [{"CYCLE": "M", "ITEM_CODE": "BECBLA01", "ITEM_NAME": "대출평균 1)"},
+             {"CYCLE": "M", "ITEM_CODE": "BECBLA0302", "ITEM_NAME": "가계대출 2)"},
+             {"CYCLE": "M", "ITEM_CODE": "BECBLA0304", "ITEM_NAME": "일반신용대출 3)"}]
+    assert bankrate.pick(items, r"^가계대출$")["ITEM_CODE"] == "BECBLA0302"
+    assert bankrate.pick(items, r"^일반신용대출|^신용대출")["ITEM_CODE"] == "BECBLA0304"
+    assert bankrate.clean_name("대출평균 1)") == "대출평균"
+    assert bankrate.clean_name("10년") == "10년"

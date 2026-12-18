@@ -33,7 +33,7 @@ def test_fetch_prefers_official_then_yahoo(monkeypatch):
     old = {"kospi": {"2026-12-16": 1.0}}
     data, log = xasset.fetch(old)
     assert data["kospi"] == {"2026-12-16": 1.0, "2026-12-17": 2.0}   # 지난 저장분 뒤에 이어 붙임
-    assert ("yahoo", "^GSPC") not in calls and ("yahoo", "GC=F") not in calls and ("yahoo", "BTC-USD") in calls
+    assert ("yahoo", "^GSPC") not in calls and ("yahoo", "GC=F") in calls and ("yahoo", "BTC-USD") in calls
     assert ("yahoo", "^STOXX50E") in calls            # 공개 대체 출처가 없는 자산만 Yahoo로 간다
     assert "hsi" not in data and any(l.startswith("hsi 실패") for l in log)
 

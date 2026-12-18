@@ -43,9 +43,14 @@ def load() -> dict:
     return {"hist": {}, "codes": {}}
 
 
+def clean_name(t) -> str:
+    """ECOS 항목 이름에서 공백과 끝의 각주 표시('대출평균 1)' → '대출평균')를 뺀다."""
+    return re.sub(r"\d+\)$", "", re.sub(r"\s+", "", str(t or "")))
+
+
 def pick(items: list[dict], pat: str) -> dict | None:
     """월 주기 항목 가운데 이름이 맞는 첫 항목. 같은 이름이 여러 단계에 있으면 위쪽(코드가 짧은) 것."""
-    hit = [r for r in items if r.get("CYCLE") == "M" and re.search(pat, re.sub(r"\s+", "", r.get("ITEM_NAME") or ""))]
+    hit = [r for r in items if r.get("CYCLE") == "M" and re.search(pat, clean_name(r.get("ITEM_NAME")))]
     hit.sort(key=lambda r: len(str(r.get("ITEM_CODE", ""))))
     return hit[0] if hit else None
 
@@ -67,7 +72,7 @@ def fetch(state: dict, today: date) -> list[str]:
             log.append(f"{k} 항목을 이름으로 못 찾음 ({stat}) · 월 항목: {' | '.join(names)}")
             continue
         code = it["ITEM_CODE"]
-        state["codes"][k] = f"{stat}/{code} {it.get('ITEM_NAME', '')}".strip()
+        state["codes"][k] = f"{stat}/{code} {clean_name(it.get('ITEM_NAME', ''))}".strip()
         h = state["hist"].setdefault(k, {})
         start = f"{today.year - YEARS}01" if not h else max(h).replace("-", "")[:4] + "01"
         try:
