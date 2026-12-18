@@ -73,6 +73,9 @@ def fetch(old: dict | None = None) -> tuple[dict, list[str]]:
     return data, log
 
 
+ALWAYS_ON = {"btc"}  # 365일 거래되는 자산
+
+
 def _panel(data: dict, keys: list[str]):
     dates = sorted(set().union(*[data[k].keys() for k in keys if k in data]))
     P = np.full((len(dates), len(keys)), np.nan)
@@ -133,7 +136,10 @@ def build(data: dict, generated: str) -> dict:
     dates, P = _panel(data, keys)
     kind = {k: META[k]["kind"] for k in keys}
     R = np.column_stack([_ret(P[:, j], kind[k]) for j, k in enumerate(keys)])
-    asof = dates[-1]
+    # 비트코인은 주말·휴일에도 거래돼 마지막 날짜가 하루 앞설 수 있다. 기준일은 증시·금리·환율이 마지막으로 관측된 날로 둔다.
+    mkt = [j for j, k in enumerate(keys) if k not in ALWAYS_ON]
+    seen = [i for i in range(len(dates)) if mkt and np.isfinite(P[i, mkt]).any()]
+    asof = dates[seen[-1]] if seen else dates[-1]
     d0 = date.fromisoformat(asof)
     refs = {"1w": (d0 - timedelta(days=7)).isoformat(), "1m": (d0 - timedelta(days=30)).isoformat(),
             "ytd": f"{d0.year - 1}-12-31", "1y": (d0 - timedelta(days=365)).isoformat()}

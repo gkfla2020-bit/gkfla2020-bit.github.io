@@ -95,3 +95,19 @@ def test_yahoo_drops_intraday_bar(monkeypatch):
     monkeypatch.setattr(http, "get_json", fake)
     rows = yahoo.closes("^KS11")
     assert len(rows) == 1 and rows[0][1] == 100.0
+
+
+def test_asof_ignores_weekend_bitcoin(data):
+    """비트코인만 있는 다음 날이 끼어도 기준일은 증시·금리가 마지막으로 관측된 날이다."""
+    d = copy.deepcopy(data)
+    btc = d.get("btc")
+    if not btc:
+        pytest.skip("예시 자료에 비트코인 없음")
+    from datetime import date, timedelta
+    extra = (date.fromisoformat(max(max(v) for k, v in d.items() if isinstance(v, dict) and v and k in dict.fromkeys(x[0] for x in xasset.ASSETS))) + timedelta(days=2)).isoformat()
+    btc[extra] = btc[max(btc)] * 1.01
+    out = xasset.build(d, "t")
+    assert out["date"] != extra
+    assert out["summary"]["date"] == out["date"]
+    others = [max(v) for k, v in d.items() if k != "btc" and isinstance(v, dict) and v and k in dict.fromkeys(x[0] for x in xasset.ASSETS)]
+    assert out["date"] == max(others)
