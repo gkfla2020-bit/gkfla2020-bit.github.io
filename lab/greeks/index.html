@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>옵션 그릭스 시뮬레이터 — 정하림</title>
+<meta name="description" content="코스피를 기초자산으로 콜·풋·스프레드 같은 옵션 전략의 손익 곡선과 델타·감마·베가·세타를 계산하는 시뮬레이터. 지수, 실현 변동성, CD 금리는 매일 자동 갱신">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.in{font:.72rem var(--font-mono);color:var(--text);background:var(--bg);border:1px solid var(--border-medium);border-radius:6px;padding:3px 6px;width:86px;text-align:right}
+select.in{width:auto;max-width:280px;text-align:left}
+input[type=range]{accent-color:var(--accent);width:100%}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;font-size:.78rem;color:var(--text-secondary)}
+.ctl b{font-family:var(--font-mono);color:var(--text)}
+.sbtn{font:.62rem var(--font-mono);letter-spacing:.06em;border:1px solid var(--border-medium);background:none;color:var(--text-muted);border-radius:999px;padding:3px 9px;cursor:pointer}
+.sbtn:hover{color:var(--accent)}
+</style>
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준일 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Tool · Option Greeks · 지수·변동성·금리는 영업일 하루 세 번 자동 갱신</span><span class="m">ECOS · 이력 <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>옵션 <em>그릭스</em> 시뮬레이터</h1>
+<p class="lede">전략을 고르고 행사가, 만기, 변동성을 움직이면 손익 곡선과 그릭스가 바로 바뀝니다. 출발점은 오늘 코스피 지수, 최근 실현 변동성, CD 91일 금리라서 매일 그날 시장에 맞춰 시작합니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>7</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c4" id="p1"><div class="ch"><span class="no">§1</span><h3>Setup · 전략과 조건</h3></div>
+<div class="ctl"><span>전략</span><select class="in" id="gStr" aria-label="옵션 전략 고르기"></select></div>
+<div class="ctl"><span>행사가 간격</span><input type="range" id="gW" min="1" max="15" step="0.5" value="5" aria-label="행사가 간격 %"><b id="gWv">5%</b></div>
+<div class="ctl"><span>만기까지</span><input type="range" id="gT" min="1" max="365" step="1" value="30" aria-label="만기까지 남은 일수"><b id="gTv">30일</b></div>
+<div class="ctl"><span>변동성</span><input type="range" id="gV" min="5" max="60" step="0.5" value="20" aria-label="연 변동성 %"><b id="gVv">20%</b>
+<button class="sbtn" id="gV20" type="button">20일 실현</button><button class="sbtn" id="gV60" type="button">60일 실현</button></div>
+<div class="ctl"><span>배당수익률</span><input class="in" type="number" id="gQ" step="0.1" value="1.5" aria-label="연 배당수익률 %"><span>%</span></div>
+<div class="tw"><table id="tLeg"></table></div>
+<p class="note">기초자산은 코스피 지수 자체로 두고 유럽형 옵션을 블랙-숄즈로 계산합니다. 금액은 지수 포인트 단위이며, 실제 코스피200 옵션 가격이나 내재 변동성과는 다릅니다.</p></section>
+<section class="card c8" id="p2"><div class="ch"><span class="no">§2</span><h3>Payoff · 손익, 지수 포인트</h3></div>
+<div class="lg" id="lgPo"></div><div><canvas id="cPo" role="img" aria-label="전략의 오늘과 만기 손익 곡선"></canvas></div><div class="kv" id="poInfo"></div></section>
+<section class="card c6" id="p3"><div class="ch"><span class="no">§3</span><h3>Greeks · 지금 기준</h3></div>
+<div class="tw"><table id="tGk"></table></div>
+<p class="note">베가와 로는 변동성·금리가 1%p 오를 때, 세타는 하루가 지날 때의 가치 변화입니다. 델타 1은 지수가 1포인트 오를 때 1포인트 버는 것과 같습니다.</p></section>
+<section class="card c6" id="p4"><div class="ch"><span class="no">§4</span><h3>Greek Profile · 지수 수준별</h3><span class="sp"></span>
+<div class="seg" id="rng1"><button data-n="0" class="on">델타</button><button data-n="1">감마</button><button data-n="2">베가</button><button data-n="3">세타</button></div></div>
+<div class="lg" id="lgGp"></div><div><canvas id="cGp" role="img" aria-label="지수 수준에 따른 그릭스 변화"></canvas></div></section>
+<section class="card c6" id="p5"><div class="ch"><span class="no">§5</span><h3>Spot × Vol · 오늘 손익</h3></div>
+<div class="tw"><table id="tHm" class="heat"></table></div>
+<p class="note">지수와 변동성이 지금 즉시 움직였을 때의 손익입니다. 가로는 지수 변화, 세로는 변동성 변화(%p)입니다.</p></section>
+<section class="card c6" id="p6"><div class="ch"><span class="no">§6</span><h3>Vol Cone · 코스피 실현 변동성</h3></div>
+<div class="lg" id="lgVc"></div><div><canvas id="cVc" role="img" aria-label="기간별 실현 변동성의 이력 범위와 지금 값"></canvas></div><div class="kv" id="vcInfo"></div></section>
+<section class="card c12" id="p7"><div class="ch"><span class="no">§7</span><h3>Underlying · 코스피와 실현 변동성</h3></div>
+<div class="lg" id="lgUl"></div><div><canvas id="cUl" role="img" aria-label="코스피 1년 추이"></canvas></div>
+<div class="lg" id="lgRv"></div><div><canvas id="cRv" role="img" aria-label="코스피 20일과 60일 실현 변동성 추이"></canvas></div></section>
+</main>
+<footer>자료: 한국은행 경제통계시스템 ECOS(주식시장 일별 802Y001의 코스피, 시장금리 일별 817Y002의 CD 91일). 이 사이트 증시 수급·국고채 모니터가 받은 이력으로 매일 다시 계산합니다. 옵션 계산은 모두 브라우저 안에서 합니다. 투자 권유가 아닙니다.<br>
+<span id="links"><a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/latest.json">계산 재료</a>는 바로 받을 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>

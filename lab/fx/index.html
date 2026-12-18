@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>환율 모니터 — 정하림</title>
+<meta name="description" content="원/달러·원/엔·원/유로·원/위안 환율의 변화, 변동성, 달러 강세와 원화 고유 요인, 한미 금리차를 매일 자동 갱신하는 모니터">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준일 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Monitor · KRW FX · 영업일 하루 세 번 자동 갱신</span><span class="m">ECOS · FRED · 이력 <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>환율 <em>모니터</em></h1>
+<p class="lede">한국은행 매매기준율로 원화 환율 네 개를, 같은 환율로 원화를 뺀 달러의 강약을 계산합니다. 원/달러가 움직일 때 달러가 강해서인지 원화만 약해서인지 나누어 보고, 한미 금리차와 함께 놓았습니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>7</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c12" id="p1"><div class="ch"><span class="no">§1</span><h3>FX Board · 변화 %, 변동성 연율 %</h3></div>
+<div class="tw"><table id="tMon"></table></div><p class="note">초록은 값이 오른 것(원화 환율이면 원화 약세), 빨강은 내린 것입니다. 52주 막대는 최근 1년 최저·최고 사이 지금 위치, 변동성 백분위는 받은 이력 전체에서 20일 변동성의 위치입니다. 달러지수(광의)는 연준이 한 주씩 모아 발표해 기준일이 늦고, 달러 바스켓은 한국은행 환율로 그날 바로 계산합니다.</p></section>
+<section class="card c8" id="p2"><div class="ch"><span class="no">§2</span><h3>Rebased · 기간 시작 = 100</h3><span class="sp"></span>
+<div class="seg" id="rng1"><button data-n="65">3M</button><button data-n="130">6M</button><button data-n="260" class="on">1Y</button><button data-n="780">3Y</button></div></div>
+<div class="lg" id="lgLv"></div><div><canvas id="cLv" role="img" aria-label="원화 환율 네 개와 달러지수를 기간 시작 100으로 맞춘 추이"></canvas></div></section>
+<section class="card c4" id="p3"><div class="ch"><span class="no">§3</span><h3>Correlation · 1Y 하루 수익률</h3></div>
+<div class="tw"><table class="heat" id="tCor"></table></div><p class="note" id="corNote"></p></section>
+<section class="card c6" id="p4"><div class="ch"><span class="no">§4</span><h3>USD/KRW 분해 · 달러 강세 vs 원화 고유</h3></div>
+<div class="lg" id="lgReg"></div><div><canvas id="cReg" role="img" aria-label="최근 1년 원/달러 누적 변화를 달러 강약으로 설명되는 부분과 원화 고유 부분으로 나눈 추이"></canvas></div><div class="kv" id="regInfo"></div>
+<p class="note">최근 1년 원/달러 하루 변화를 달러 바스켓(달러/유로 50%, 달러/엔 25%, 달러/위안 25%의 기하평균, 원화 고시 환율로 계산) 하루 변화에 회귀해, β만큼은 달러 전체 강약, 나머지는 원화만의 움직임으로 봅니다.</p></section>
+<section class="card c6" id="p5"><div class="ch"><span class="no">§5</span><h3>Realized Vol · USD/KRW 연율 %</h3><span class="sp"></span>
+<div class="seg" id="rng2"><button data-n="260" class="on">1Y</button><button data-n="780">3Y</button></div></div>
+<div class="lg" id="lgVol"></div><div><canvas id="cVol" role="img" aria-label="원/달러 20일·60일 실현 변동성 추이"></canvas></div><div class="kv" id="volInfo"></div></section>
+<section class="card c6" id="p6"><div class="ch"><span class="no">§6</span><h3>KR − US Rate Gap · bp</h3><span class="sp"></span>
+<div class="seg" id="rng3"><button data-n="260" class="on">1Y</button><button data-n="780">3Y</button></div></div>
+<div class="lg" id="lgDf"></div><div><canvas id="cDf" role="img" aria-label="국고채와 미국 국채의 3년·10년 금리차 추이"></canvas></div><div class="kv" id="dfInfo"></div>
+<p class="note">국고채 금리 − 같은 만기 미국 국채 금리입니다. 음수가 클수록 달러 자산 쪽 금리가 높습니다. 국고채는 이 사이트의 국고채 모니터가, 미국 국채는 미국 금리 모니터가 받은 값을 씁니다.</p></section>
+<section class="card c6" id="p7"><div class="ch"><span class="no">§7</span><h3>Rolling β · 60영업일</h3></div>
+<div class="lg" id="lgBeta"></div><div><canvas id="cBeta" role="img" aria-label="원/달러의 달러 바스켓 대비 60영업일 이동 베타"></canvas></div>
+<p class="note">β가 1이면 달러 바스켓이 1% 오를 때 원/달러도 1% 오르는 셈입니다. 1보다 크면 원화가 달러 강세에 더 민감하게 반응한 기간입니다.</p></section>
+</main>
+<footer>자료: 한국은행 경제통계시스템 ECOS(주요국 통화의 대원화 환율, 매매기준율), 미국 세인트루이스 연방준비은행 FRED(연준 무역가중 달러지수 광의, 받을 수 있을 때만 표시). 영업일 하루 세 번 GitHub Actions가 받아 계산합니다. 투자 권유가 아닙니다.<br>
+<span id="links"><a href="data/history.csv">전체 이력 CSV</a> · <a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/history.csv">이력 CSV</a>는 바로 받을 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>

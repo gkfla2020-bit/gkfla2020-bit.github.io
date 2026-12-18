@@ -34,9 +34,10 @@ for (const id of Object.keys(els)) if (els[id]._l && els[id]._l.pointermove) els
 docL.keydown({ key: '3', target: { tagName: 'BODY' } }); els.theme._l.click();
 const d2 = JSON.parse(JSON.stringify(data)); d2.generated_kst = '2026-12-18 07:41'; window.MON_RENDER(d2);
 const bad = Object.keys(els).filter(k => /NaN|undefined|\[object/.test(els[k].innerHTML + els[k].textContent));
-const ids = [...html.matchAll(/id="(\w+)"/g)].map(m => m[1]).filter(id => !/^(p\d|theme|err|dot|tape|links|sAuto|cw|grp|ccy|cmp|rng\d)$/.test(id) && !id.startsWith('c'));
+const ids = [...html.matchAll(/id="(\w+)"/g)].map(m => m[1])
+  .filter(id => !new RegExp('<(button|input)[^>]*id="' + id + '"').test(html)).filter(id => !/^(p\d|theme|err|dot|live|tape|links|sAuto|cw|grp|ccy|cmp|rng\d)$/.test(id) && !id.startsWith('c'));
 const empty = ids.filter(id => !els[id] || !(els[id].innerHTML || els[id].textContent || (els[id].style && els[id].style.left)));
 for (const id of ids) if (els[id]) console.log(id.padEnd(8), txt(els[id].innerHTML || els[id].textContent).slice(0, 150));
-console.log('tips:', Object.keys(els).filter(k => k.startsWith('tmp')).map(k => txt(els[k].innerHTML)).filter(Boolean).length, '| segs:', segs.length, '| live:', els.live.textContent, '| upd:', els.sUpd.textContent);
+console.log('tips:', Object.keys(els).filter(k => k.startsWith('tmp')).map(k => txt(els[k].innerHTML)).filter(Boolean).length, '| segs:', segs.length, '| live:', (els.live || {}).textContent, '| upd:', (els.sUpd || {}).textContent);
 if (bad.length || empty.length) { console.log('BAD', bad, 'EMPTY', empty); process.exit(1); }
 console.log('OK', tool);

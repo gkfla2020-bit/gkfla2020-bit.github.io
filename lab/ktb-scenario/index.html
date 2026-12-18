@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>국고채 금리 시나리오 손익 — 정하림</title>
+<meta name="description" content="국고채 보유 만기를 넣으면 오늘 곡선 기준으로 평행 이동, 주성분 충격, 과거 1개월 국면에서 손익과 DV01을 계산하는 도구. 곡선과 충격 크기는 매일 자동 갱신">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.in{font:.72rem var(--font-mono);color:var(--text);background:var(--bg);border:1px solid var(--border-medium);border-radius:6px;padding:3px 6px;width:86px;text-align:right}
+select.in{width:auto;max-width:280px;text-align:left}
+input[type=range]{accent-color:var(--accent);width:100%}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;font-size:.78rem;color:var(--text-secondary)}
+.ctl b{font-family:var(--font-mono);color:var(--text)}
+.sbtn{font:.62rem var(--font-mono);letter-spacing:.06em;border:1px solid var(--border-medium);background:none;color:var(--text-muted);border-radius:999px;padding:3px 9px;cursor:pointer}
+.sbtn:hover{color:var(--accent)}
+</style>
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준일 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Tool · KTB Scenario P&amp;L · 곡선은 영업일 하루 세 번 자동 갱신</span><span class="m">ECOS · 이력 <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>국고채 금리 <em>시나리오 손익</em></h1>
+<p class="lede">가진 국고채를 만기별로 넣고 금리 충격을 고르면, 오늘 곡선 기준으로 손익이 얼마인지 바로 계산합니다. 충격은 평행 이동, 최근 1년 주성분(수준·기울기·곡률), 실제로 있었던 1개월 국면 중에서 고를 수 있습니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>4</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c6" id="p1"><div class="ch"><span class="no">§1</span><h3>Book · 보유 액면, 억원</h3><span class="sp"></span><button class="sbtn" id="bkEx" type="button">예시 넣기</button> <button class="sbtn" id="bkClr" type="button">비우기</button></div>
+<div class="tw"><table id="tBk"></table></div><div class="kv" id="bkInfo"></div>
+<p class="note">매도(숏)는 음수로 넣습니다. 액면 금리가 오늘 시장금리와 같은 채권으로 보고 듀레이션을 계산합니다. 넣은 값은 이 브라우저에만 저장됩니다.</p></section>
+<section class="card c6" id="p2"><div class="ch"><span class="no">§2</span><h3>Scenario · 금리 충격, bp</h3><span class="sp"></span>
+<div class="seg" id="rng1"><button data-n="1" class="on">평행</button><button data-n="2">주성분</button><button data-n="3">과거 국면</button></div></div>
+<div class="ctl" id="ctl"></div>
+<div class="lg" id="lgSc"></div><div><canvas id="cSc" role="img" aria-label="고른 시나리오의 만기별 금리 변화"></canvas></div><div class="kv" id="scInfo"></div></section>
+<section class="card c8" id="p3"><div class="ch"><span class="no">§3</span><h3>P&amp;L · 백만원</h3></div>
+<div class="tw"><table id="tPl"></table></div><div class="lg" id="lgPl"></div><div><canvas id="cPl" role="img" aria-label="만기별 손익 막대"></canvas></div>
+<p class="note">가격 손익은 수정 듀레이션과 컨벡시티로 근사합니다(−D·Δy + ½·C·Δy²). 1개월 캐리는 조달금리(CD 91일)보다 더 받는 이자 한 달 치입니다. 실제 손익은 쿠폰, 잔존 만기, 세금에 따라 다릅니다.</p></section>
+<section class="card c4" id="p4"><div class="ch"><span class="no">§4</span><h3>Stress Table · 모든 시나리오</h3></div>
+<div class="tw"><table id="tSt"></table></div><p class="note">지금 장부에 모든 시나리오를 한꺼번에 넣은 가격 손익입니다. 줄을 누르면 그 시나리오로 바뀝니다.</p></section>
+</main>
+<footer>자료: 한국은행 경제통계시스템 ECOS(시장금리 일별 817Y002). 이 사이트 국고채 모니터가 받은 이력으로 곡선, 주성분, 과거 국면을 매일 다시 계산합니다. 계산은 모두 브라우저 안에서 하고 넣은 값은 어디로도 보내지 않습니다. 투자 권유가 아닙니다.<br>
+<span id="links"><a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/latest.json">계산 재료</a>는 바로 받을 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>

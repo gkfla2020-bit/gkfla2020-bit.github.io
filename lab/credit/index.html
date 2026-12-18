@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>크레딧 스프레드 — 정하림</title>
+<meta name="description" content="국내 회사채 AA-·BBB-와 미국 투자등급·하이일드 스프레드가 이력에서 어디쯤인지, 1년 들고 있으면 얼마나 벌어져야 캐리가 사라지는지 매일 계산하는 모니터">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.in{font:.72rem var(--font-mono);color:var(--text);background:var(--bg);border:1px solid var(--border-medium);border-radius:6px;padding:3px 6px;width:86px;text-align:right}
+select.in{width:auto;max-width:280px;text-align:left}
+input[type=range]{accent-color:var(--accent);width:100%}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;font-size:.78rem;color:var(--text-secondary)}
+.ctl b{font-family:var(--font-mono);color:var(--text)}
+.sbtn{font:.62rem var(--font-mono);letter-spacing:.06em;border:1px solid var(--border-medium);background:none;color:var(--text-muted);border-radius:999px;padding:3px 9px;cursor:pointer}
+.sbtn:hover{color:var(--accent)}
+</style>
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준일 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Monitor · Credit Spreads · 영업일 하루 세 번 자동 갱신</span><span class="m">ECOS · ICE BofA via FRED · 이력 <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>크레딧 <em>스프레드</em></h1>
+<p class="lede">회사채가 국채보다 얼마나 더 주는지가 스프레드입니다. 국내 AA-·BBB-와 미국 투자등급·하이일드가 지금 이력에서 몇 번째 높이인지, 1년 들고 있을 때 스프레드가 얼마나 벌어지면 더 받던 금리를 다 잃는지 봅니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>6</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c8" id="p1"><div class="ch"><span class="no">§1</span><h3>Board · 등급별 스프레드 bp</h3></div>
+<div class="tw"><table id="tBd"></table></div>
+<p class="note">이력 백분위는 받은 이력 전체에서 지금보다 낮았던 날의 비율입니다. 손익분기는 스프레드 ÷ (듀레이션 − 1년)으로, 1년 들고 있는 동안 스프레드가 이만큼 벌어지면 더 받던 금리를 가격 손실로 다 잃는다는 뜻입니다. 행을 누르면 아래 패널이 그 구분으로 바뀝니다.</p></section>
+<section class="card c4" id="p2"><div class="ch"><span class="no">§2</span><h3>Simulator · 국채 대비 초과수익</h3><span class="sp"></span><button class="sbtn" id="smRst" type="button">처음 값</button></div>
+<div class="ctl"><span>구분</span><select class="in" id="smS" aria-label="스프레드 구분 고르기"></select></div>
+<div class="ctl"><span>보유 기간</span><input type="range" id="smH" min="1" max="24" step="1" value="12" aria-label="보유 기간 개월"><b id="smHv">12개월</b></div>
+<div class="ctl"><span>스프레드 변화</span><input type="range" id="smD" min="-200" max="400" step="5" value="0" aria-label="보유 기간 동안 스프레드 변화 bp"><b id="smDv">+0bp</b></div>
+<div class="ctl"><span>연 부도 손실</span><input class="in" type="number" id="smL" step="5" min="0" value="0" aria-label="연간 부도 손실 bp"><span>bp</span></div>
+<div class="lg" id="lgSm"></div><div><canvas id="cSm" role="img" aria-label="스프레드 변화에 따른 초과수익"></canvas></div><div class="kv" id="smInfo"></div>
+<p class="note">초과수익 ≈ 스프레드 × 기간 − (듀레이션 − 기간) × 스프레드 변화 − 부도 손실. 국채 금리가 그대로라고 보고 볼록성은 뺐습니다. 음영은 지난 3년 1개월 스프레드 변화의 하위 5%~상위 5%를 기간에 맞춰 늘린 범위입니다.</p></section>
+<section class="card c8" id="p3"><div class="ch"><span class="no">§3</span><h3>History · 스프레드 추이 bp</h3><span class="sp"></span><div class="seg" id="rng1"><button data-n="260">1Y</button><button data-n="780">3Y</button><button data-n="9999" class="on">전체</button></div></div>
+<div class="lg" id="lgHs"></div><div><canvas id="cHs" role="img" aria-label="고른 구분의 스프레드 추이와 이력 중간값"></canvas></div><div class="kv" id="hsInfo"></div></section>
+<section class="card c4" id="p4"><div class="ch"><span class="no">§4</span><h3>Distribution · 1개월 변화 bp</h3></div>
+<div><canvas id="cDs" role="img" aria-label="지난 3년 1개월 스프레드 변화 분포와 최근 값"></canvas></div><div class="kv" id="dsInfo"></div></section>
+<section class="card c6" id="p5"><div class="ch"><span class="no">§5</span><h3>Korea vs US · 1년 z-점수</h3></div>
+<div class="lg" id="lgCx"></div><div><canvas id="cCx" role="img" aria-label="국내 AA-와 미 투자등급 스프레드의 1년 z-점수 추이"></canvas></div><div class="kv" id="cxInfo"></div></section>
+<section class="card c6" id="p6"><div class="ch"><span class="no">§6</span><h3>All-in Yield · 금리와 스프레드</h3></div>
+<div class="tw"><table id="tYd"></table></div>
+<div class="lg" id="lgYd"></div><div><canvas id="cYd" role="img" aria-label="등급별 전체 수익률 추이"></canvas></div>
+<p class="note">미국은 국채 금리에 옵션조정 스프레드를 더한 근사치입니다(투자등급·BBB는 7년, 하이일드는 5년 국채). 지수의 실제 만기 구성과는 조금 다릅니다.</p></section>
+</main>
+<footer>자료: 한국은행 경제통계시스템 ECOS(시장금리 일별 817Y002, 회사채 3년 AA-·BBB-, 국고채 3년), ICE BofA 옵션조정 스프레드(FRED 경유), 미 재무부 국채 수익률 곡선. 이 사이트 단기자금·미국 금리 모니터가 받은 이력을 다시 계산합니다. 듀레이션은 근사값이고 계산은 모두 브라우저 안에서 합니다. 투자 권유가 아닙니다.<br>
+<span id="links"><a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/latest.json">계산 결과</a>는 바로 받을 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>

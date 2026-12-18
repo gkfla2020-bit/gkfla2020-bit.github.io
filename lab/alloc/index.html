@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>원화 자산배분 백테스터 — 정하림</title>
+<meta name="description" content="코스피, 국고채, 달러, 환오픈 미 국채, CD 금리로 원화 포트폴리오 비중과 리밸런싱을 바꿔 가며 수익률·변동성·낙폭을 바로 계산하는 백테스터. 이력은 매일 자동으로 늘어납니다">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.in{font:.72rem var(--font-mono);color:var(--text);background:var(--bg);border:1px solid var(--border-medium);border-radius:6px;padding:3px 6px;width:86px;text-align:right}
+select.in{width:auto;max-width:280px;text-align:left}
+input[type=range]{accent-color:var(--accent);width:100%}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;font-size:.78rem;color:var(--text-secondary)}
+.ctl b{font-family:var(--font-mono);color:var(--text)}
+.sbtn{font:.62rem var(--font-mono);letter-spacing:.06em;border:1px solid var(--border-medium);background:none;color:var(--text-muted);border-radius:999px;padding:3px 9px;cursor:pointer}
+.sbtn:hover{color:var(--accent)}
+.wr{display:grid;grid-template-columns:120px 1fr 54px;gap:8px;align-items:center;font-size:.76rem;color:var(--text-secondary);margin:4px 0}
+.wr b{font-family:var(--font-mono);color:var(--text);text-align:right}
+.pre{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+</style>
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준일 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Backtest · KRW Allocation · 영업일 하루 세 번 자동 갱신</span><span class="m">ECOS · U.S. Treasury · 이력 <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>원화 <em>자산배분</em></h1>
+<p class="lede">코스피, 국고채, 달러, 환오픈 미 국채, CD 금리를 원화로 섞었을 때 어땠는지 봅니다. 비중과 리밸런싱 주기를 바꾸면 수익률, 변동성, 최대 낙폭이 바로 다시 계산되고, 이력은 매일 하루씩 늘어납니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>6</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c4" id="p1"><div class="ch"><span class="no">§1</span><h3>Weights · 비중</h3><span class="sp"></span><button class="sbtn" id="wRst" type="button">처음 값</button></div>
+<div class="pre" id="pre"></div>
+<div id="wts"></div>
+<div class="ctl"><span>리밸런싱</span><div class="seg" id="rng2"><button data-n="0">안 함</button><button data-n="1" class="on">매월</button><button data-n="3">분기</button><button data-n="12">매년</button></div></div>
+<div class="kv" id="wInfo"></div>
+<p class="note">비중 합이 100이 아니면 합에 맞춰 나눕니다. 리밸런싱은 달이 바뀌는 첫 영업일에 원래 비중으로 되돌립니다. 거래 비용과 세금은 뺐습니다.</p></section>
+<section class="card c8" id="p2"><div class="ch"><span class="no">§2</span><h3>Growth · 1원이 얼마가 됐나</h3><span class="sp"></span><div class="seg" id="rng1"><button data-n="260">1Y</button><button data-n="9999" class="on">전체</button></div></div>
+<div class="lg" id="lgGr"></div><div><canvas id="cGr" role="img" aria-label="내 포트폴리오와 비교 포트폴리오의 누적 가치"></canvas></div><div class="kv" id="grInfo"></div></section>
+<section class="card c6" id="p3"><div class="ch"><span class="no">§3</span><h3>Stats · 기간 성과</h3></div>
+<div class="tw"><table id="tSt"></table></div>
+<p class="note">샤프 비율은 (연 수익률 − CD 91일 연 수익률) ÷ 연 변동성입니다. 코스피는 배당을 뺀 가격 지수라 실제 총수익보다 연 1~2%p 낮게 나옵니다.</p></section>
+<section class="card c6" id="p4"><div class="ch"><span class="no">§4</span><h3>Drawdown · 고점 대비 낙폭 %</h3></div>
+<div class="lg" id="lgDd"></div><div><canvas id="cDd" role="img" aria-label="포트폴리오의 고점 대비 낙폭"></canvas></div><div class="kv" id="ddInfo"></div></section>
+<section class="card c6" id="p5"><div class="ch"><span class="no">§5</span><h3>Correlation · 일별 수익률 상관</h3></div>
+<div class="tw"><table id="tCr"></table></div><p class="note">전체 기간 일별 수익률로 계산합니다. 음수일수록 함께 떨어지는 날이 적어 섞었을 때 변동성이 줄어듭니다.</p></section>
+<section class="card c6" id="p6"><div class="ch"><span class="no">§6</span><h3>Rolling · 63일 상관</h3></div>
+<div class="lg" id="lgRc"></div><div><canvas id="cRc" role="img" aria-label="코스피와 국고채, 코스피와 달러의 63일 상관 추이"></canvas></div><div class="kv" id="rcInfo"></div></section>
+</main>
+<footer>자료: 한국은행 경제통계시스템 ECOS(주식시장 802Y001, 시장금리 817Y002, 매매기준율), 미 재무부 국채 수익률 곡선. 이 사이트 국내 증시·단기자금·국고채·미국 금리·환율 모니터가 받은 이력을 다시 계산합니다. 채권 지수는 금리 이력으로 만든 근사치(이자 + 듀레이션·컨벡시티)이고, 백테스트 계산은 모두 브라우저 안에서 합니다. 과거 성과는 앞으로의 수익을 보장하지 않으며 투자 권유가 아닙니다.<br>
+<span id="links"><a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/latest.json">계산 결과</a>는 바로 받을 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>

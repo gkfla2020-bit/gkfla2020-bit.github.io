@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>은행 예대금리 모니터 — 정하림</title>
+<meta name="description" content="예금은행 신규 대출·예금 금리, 예대금리차, 기준금리 대비 가산폭과 기준금리 변화의 전가율을 한국은행 자료로 매달 자동 갱신하는 모니터">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준월 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Monitor · Bank Lending &amp; Deposit Rates · 매달 발표 뒤 자동 갱신</span><span class="m">ECOS · 이력 <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>은행 예대금리 <em>모니터</em></h1>
+<p class="lede">은행이 그달 새로 내준 대출과 새로 받은 예금의 평균 금리입니다. 대출과 예금 금리 차이(예대금리차), 기준금리보다 얼마나 높게 받는지, 기준금리가 바뀐 만큼 대출·예금 금리가 실제로 얼마나 따라 움직였는지를 함께 봅니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>7</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c12" id="p1"><div class="ch"><span class="no">§1</span><h3>Rate Board · 신규취급액 기준 %, 변화 bp</h3></div>
+<div class="tw"><table id="tMon"></table></div><p class="note">초록은 금리가 오른 것, 빨강은 내린 것입니다. 기준금리 대비는 그달 기준금리보다 몇 bp 높은지입니다. 한국은행은 보통 다음 달 말에 전월 값을 발표합니다.</p></section>
+<section class="card c8" id="p2"><div class="ch"><span class="no">§2</span><h3>Lending Rates · %</h3><span class="sp"></span>
+<div class="seg" id="rng1"><button data-n="36">3Y</button><button data-n="60" class="on">5Y</button><button data-n="999">전체</button></div></div>
+<div class="lg" id="lgLn"></div><div><canvas id="cLn" role="img" aria-label="대출 평균, 가계, 주택담보, 신용, 기업대출 금리와 기준금리 추이"></canvas></div></section>
+<section class="card c4" id="p3"><div class="ch"><span class="no">§3</span><h3>Pass-through · 기준금리 전가율</h3></div>
+<div class="kv" id="ptInfo"></div><div class="tw"><table id="tPt"></table></div><p class="note">가장 최근 기준금리 방향이 바뀐 달부터 지금까지 기준금리 누적 변화 대비 각 금리의 누적 변화입니다. 100%면 기준금리가 움직인 만큼 그대로 따라간 것입니다.</p></section>
+<section class="card c6" id="p4"><div class="ch"><span class="no">§4</span><h3>Loan − Deposit Spread · bp</h3><span class="sp"></span>
+<div class="seg" id="rng2"><button data-n="36">3Y</button><button data-n="60">5Y</button><button data-n="999" class="on">전체</button></div></div>
+<div class="lg" id="lgGp"></div><div><canvas id="cGp" role="img" aria-label="신규취급액 기준 예대금리차 추이"></canvas></div><div class="kv" id="gpInfo"></div>
+<p class="note">대출 평균 금리 − 저축성 수신 평균 금리입니다. 은행이 새로 맺는 거래에서 남기는 금리 폭에 가깝고, 은행 전체 이익률(잔액 기준)과는 다릅니다.</p></section>
+<section class="card c6" id="p5"><div class="ch"><span class="no">§5</span><h3>Deposit Rates · %</h3><span class="sp"></span>
+<div class="seg" id="rng3"><button data-n="36">3Y</button><button data-n="60" class="on">5Y</button><button data-n="999">전체</button></div></div>
+<div class="lg" id="lgDp"></div><div><canvas id="cDp" role="img" aria-label="저축성 수신, 정기예금, CD 발행 금리와 기준금리 추이"></canvas></div></section>
+<section class="card c6" id="p6"><div class="ch"><span class="no">§6</span><h3>Over Base Rate · bp</h3><span class="sp"></span>
+<div class="seg" id="rng4"><button data-n="36">3Y</button><button data-n="60" class="on">5Y</button><button data-n="999">전체</button></div></div>
+<div class="lg" id="lgOv"></div><div><canvas id="cOv" role="img" aria-label="대출·예금 금리에서 기준금리를 뺀 가산폭 추이"></canvas></div>
+<p class="note">기준금리가 내려도 가산폭이 넓어지면 대출 금리는 덜 내려갑니다. 예금 쪽 가산폭이 0 아래면 기준금리보다 낮게 이자를 주고 있다는 뜻입니다.</p></section>
+<section class="card c6" id="p7"><div class="ch"><span class="no">§7</span><h3>Monthly Change · bp</h3></div>
+<div class="tw"><table class="heat" id="tHt"></table></div><p class="note">최근 12개월 동안 달마다 금리가 몇 bp 움직였는지입니다. 파랑은 오름, 빨강은 내림입니다.</p></section>
+</main>
+<footer>자료: 한국은행 경제통계시스템 ECOS(예금은행 가중평균금리 신규취급액 기준 대출·수신 121Y006·121Y002, 기준금리 722Y001). GitHub Actions가 영업일마다 확인해 새 달이 발표되면 반영합니다. 투자 권유가 아닙니다.<br>
+<span id="links"><a href="data/history.csv">전체 이력 CSV</a> · <a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/history.csv">이력 CSV</a>는 바로 받을 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>

@@ -5,7 +5,24 @@ from monitors import paths
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 # (페이지 폴더, 모듈, 예시 데이터). 모듈 파일이 없는 도구는 건너뛴다(블로그에는 공개한 도구만 둔다).
-TOOLS = [("ktb-curve", "ktb", "tests/fixture_ktb.json"), ("cross-asset", "xasset", "tests/fixture_xasset.json")]
+TOOLS = [("ktb-curve", "ktb", "tests/fixture_ktb.json"), ("cross-asset", "xasset", "tests/fixture_xasset.json"),
+         ("kr-macro", "macro", "tests/fixture_macro.json"),
+         ("us-rates", "usrates", "tests/fixture_usrates.json"),
+         ("fx", "fx", "tests/fixture_fx.json"),
+         ("money", "money", "tests/fixture_money.json"),
+         ("us-liquidity", "usliq", "tests/fixture_usliq.json"),
+         ("bank-rates", "bankrate", "tests/fixture_bankrate.json"),
+         ("kr-equity", "equity", "tests/fixture_equity.json"),
+         ("ktb-rv", "ktbrv", "tests/fixture_ktb.json"),
+         ("ktb-scenario", "ktbscen", "tests/fixture_ktb.json"),
+         ("greeks", "greeks", "tests/fixture_equity.json"),
+         ("ust-rv", "ustrv", "tests/fixture_usrates.json"),
+         ("hedge", "hedge", "tests/fixture_fx.json"),
+         ("policy", "policy", "tests/fixture_money.json"),
+         ("regime", "regime", "tests/fixture_ktb.json"),
+         ("credit", "credit", "tests/fixture_money.json"),
+         ("alloc", "alloc", "tests/fixture_equity.json"),
+         ("signals", "signals", "tests/fixture_signals.json")]  # 시그널 보드는 다른 도구 결과를 읽으므로 맨 끝
 
 
 def main() -> int:

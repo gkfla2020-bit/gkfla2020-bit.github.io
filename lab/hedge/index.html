@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>환헤지 미 국채 vs 국고채 — 정하림</title>
+<meta name="description" content="원화 투자자가 미 국채를 환헤지해서 살 때의 수익률을 만기별로 국고채와 비교하고, 헤지 비율과 환율 변화에 따른 1년 원화 수익을 계산하는 모니터. 금리와 환율은 매일 자동 갱신">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.in{font:.72rem var(--font-mono);color:var(--text);background:var(--bg);border:1px solid var(--border-medium);border-radius:6px;padding:3px 6px;width:86px;text-align:right}
+select.in{width:auto;max-width:280px;text-align:left}
+input[type=range]{accent-color:var(--accent);width:100%}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;font-size:.78rem;color:var(--text-secondary)}
+.ctl b{font-family:var(--font-mono);color:var(--text)}
+.sbtn{font:.62rem var(--font-mono);letter-spacing:.06em;border:1px solid var(--border-medium);background:none;color:var(--text-muted);border-radius:999px;padding:3px 9px;cursor:pointer}
+.sbtn:hover{color:var(--accent)}
+</style>
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준일 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Monitor · FX-Hedged UST vs KTB · 영업일 하루 세 번 자동 갱신</span><span class="m">ECOS · U.S. Treasury · 이력 <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>환헤지 미 국채 <em>vs 국고채</em></h1>
+<p class="lede">달러 채권을 사면서 환율 위험을 선물환으로 막으면, 미국 금리에 두 나라 단기금리 차이(헤지 프리미엄)를 더한 만큼을 원화로 받습니다. 그 값을 같은 만기 국고채와 매일 비교하고, 헤지를 덜 했을 때 환율이 움직이면 어떻게 되는지 계산합니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>6</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c8" id="p1"><div class="ch"><span class="no">§1</span><h3>Pick-up Board · 만기별 비교</h3></div>
+<div class="tw"><table id="tBd"></table></div>
+<p class="note">환헤지 수익률 = 미 국채 금리 + 헤지 프리미엄(CD 91일 − SOFR). 픽업은 환헤지 수익률에서 국고채 금리를 뺀 값으로, 음수면 국고채가 낫습니다. 비헤지 손익분기는 1년 동안 원화가 이만큼 강해지면 두 나라 금리 차이를 모두 잃는다는 뜻입니다.</p></section>
+<section class="card c4" id="p2"><div class="ch"><span class="no">§2</span><h3>Curves · 오늘 만기별 금리 %</h3></div>
+<div class="lg" id="lgCv"></div><div><canvas id="cCv" role="img" aria-label="국고채, 미 국채, 환헤지 미 국채 금리 곡선"></canvas></div><div class="kv" id="cvInfo"></div></section>
+<section class="card c8" id="p3"><div class="ch"><span class="no">§3</span><h3>Simulator · 1년 원화 수익</h3><span class="sp"></span><button class="sbtn" id="smRst" type="button">처음 값</button></div>
+<div class="ctl"><span>투자금</span><input class="in" type="number" id="smA" step="10" min="0" value="100" aria-label="투자금 억원"><span>억원</span>
+<span>만기</span><select class="in" id="smT" aria-label="만기 고르기"></select></div>
+<div class="ctl"><span>환헤지 비율</span><input type="range" id="smH" min="0" max="100" step="10" value="100" aria-label="환헤지 비율 %"><b id="smHv">100%</b></div>
+<div class="ctl"><span>1년 뒤 원/달러</span><input type="range" id="smF" min="-15" max="15" step="0.5" value="0" aria-label="1년 뒤 원달러 환율 변화 %"><b id="smFv">0%</b></div>
+<div class="lg" id="lgSm"></div><div><canvas id="cSm" role="img" aria-label="환율 변화에 따른 1년 원화 수익률, 헤지 비율별"></canvas></div><div class="kv" id="smInfo"></div>
+<p class="note">금리와 헤지 프리미엄이 1년 동안 그대로이고, 채권 가격 변화 없이 이자만 받는다고 가정합니다. 음영은 지난 이력에서 원/달러가 1년 동안 움직인 범위(하위 5%~상위 5%)입니다. 실제 선물환 가격에는 통화 베이시스와 거래 비용이 더해집니다.</p></section>
+<section class="card c4" id="p4"><div class="ch"><span class="no">§4</span><h3>Hedge Premium · 헤지 프리미엄과 픽업 bp</h3><span class="sp"></span><div class="seg" id="rng1"><button data-n="260">1Y</button><button data-n="9999" class="on">전체</button></div></div>
+<div class="lg" id="lgHp"></div><div><canvas id="cHp" role="img" aria-label="헤지 프리미엄과 10년 환헤지 픽업 추이"></canvas></div><div class="kv" id="hpInfo"></div></section>
+<section class="card c6" id="p5"><div class="ch"><span class="no">§5</span><h3>Pick-up by Tenor · 만기별 픽업 추이 bp</h3><span class="sp"></span><div class="seg" id="rng2"><button data-n="2">2Y</button><button data-n="5">5Y</button><button data-n="10" class="on">10Y</button><button data-n="30">30Y</button></div></div>
+<div class="lg" id="lgPk"></div><div><canvas id="cPk" role="img" aria-label="고른 만기의 환헤지 픽업과 비헤지 금리 차이 추이"></canvas></div><div class="kv" id="pkInfo"></div></section>
+<section class="card c6" id="p6"><div class="ch"><span class="no">§6</span><h3>USD/KRW · 환율과 실현 변동성</h3></div>
+<div class="lg" id="lgFx"></div><div><canvas id="cFx" role="img" aria-label="원달러 환율 추이와 1년 범위"></canvas></div><div class="kv" id="fxInfo"></div></section>
+</main>
+<footer>자료: 한국은행 경제통계시스템 ECOS(시장금리, 환율), 미 재무부 국채 수익률 곡선, 뉴욕 연준 SOFR. 이 사이트 국고채·미국 금리·환율 모니터가 받은 이력을 다시 계산합니다. 헤지 프리미엄은 덮인 이자율 평형으로 근사한 값이고 계산은 모두 브라우저 안에서 합니다. 투자 권유가 아닙니다.<br>
+<span id="links"><a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/latest.json">계산 결과</a>는 바로 받을 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>

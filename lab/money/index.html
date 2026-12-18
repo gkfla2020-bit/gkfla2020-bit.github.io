@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>단기자금·신용 모니터 — 정하림</title>
+<meta name="description" content="콜·CD·CP·통안채 금리와 CP−CD, 회사채 신용 스프레드, 종합 단기자금 스트레스 지수를 매일 자동 갱신하는 모니터">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준일 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Monitor · KRW Money Market · 영업일 하루 세 번 자동 갱신</span><span class="m">ECOS · 이력 <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>단기자금·신용 <em>모니터</em></h1>
+<p class="lede">기업이 며칠짜리 돈을 빌릴 때 내는 금리(CP)가 은행 금리(CD)보다 얼마나 높은지, 우량 회사채가 국고채보다 얼마나 더 받는지를 매일 봅니다. 네 가지 스프레드를 최근 3년 안에서 표준화해 하나의 스트레스 지수로 묶었습니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>7</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c12" id="p1"><div class="ch"><span class="no">§1</span><h3>Rate Board · 금리 %, 변화 bp</h3></div>
+<div class="tw"><table id="tMon"></table></div><p class="note">초록은 금리가 오른 것, 빨강은 내린 것입니다. 1년 막대는 최근 1년 최저·최고 사이 지금 위치입니다. 기준금리는 바뀐 날 값을 다음 변경 전까지 그대로 씁니다.</p></section>
+<section class="card c8" id="p2"><div class="ch"><span class="no">§2</span><h3>Funding Stress Index · 표준화 점수</h3><span class="sp"></span>
+<div class="seg" id="rng1"><button data-n="260">1Y</button><button data-n="780">3Y</button><button data-n="9999" class="on">전체</button></div></div>
+<div class="lg" id="lgSt"></div><div><canvas id="cSt" role="img" aria-label="단기자금 스트레스 지수 추이"></canvas></div><div class="kv" id="stInfo"></div>
+<p class="note">CP−CD, CD−통안 91일, AA- 회사채−국고 3년, BBB-−AA- 네 스프레드를 각각 최근 약 3년(750영업일) 평균과 표준편차로 점수화한 뒤 평균했습니다. 0이면 평소, 1이면 평소보다 표준편차 하나만큼 조달이 어렵다는 뜻입니다. 0.75 이상을 주의, 1.5 이상을 높음으로 표시합니다.</p></section>
+<section class="card c4" id="p3"><div class="ch"><span class="no">§3</span><h3>Spread Monitor · bp</h3></div>
+<div class="tw"><table id="tSp"></table></div><p class="note">백분위는 받은 이력 전체에서 지금 스프레드의 위치, 점수는 지수에 들어간 표준화 값입니다.</p></section>
+<section class="card c6" id="p4"><div class="ch"><span class="no">§4</span><h3>Short Rates · %</h3><span class="sp"></span>
+<div class="seg" id="rng2"><button data-n="260" class="on">1Y</button><button data-n="780">3Y</button><button data-n="9999">전체</button></div></div>
+<div class="lg" id="lgSr"></div><div><canvas id="cSr" role="img" aria-label="기준금리, 콜, CD, CP, 통안채 91일 금리 추이"></canvas></div></section>
+<section class="card c6" id="p5"><div class="ch"><span class="no">§5</span><h3>Money Market Spreads · bp</h3><span class="sp"></span>
+<div class="seg" id="rng3"><button data-n="260">1Y</button><button data-n="780">3Y</button><button data-n="9999" class="on">전체</button></div></div>
+<div class="lg" id="lgMm"></div><div><canvas id="cMm" role="img" aria-label="CP−CD, CD−통안 91일, 콜−기준금리 스프레드 추이"></canvas></div>
+<p class="note">CP−CD가 벌어지면 기업이 단기 자금을 구하기 어려워진 것이고, CD−통안이 벌어지면 은행도 비싸게 돈을 구하는 중입니다. 콜−기준금리는 하루짜리 자금이 넉넉한지(음수) 빠듯한지(양수)를 보여줍니다.</p></section>
+<section class="card c6" id="p6"><div class="ch"><span class="no">§6</span><h3>Credit Spread · AA- − 국고 3년, bp</h3><span class="sp"></span>
+<div class="seg" id="rng4"><button data-n="260">1Y</button><button data-n="780">3Y</button><button data-n="9999" class="on">전체</button></div></div>
+<div class="lg" id="lgCr"></div><div><canvas id="cCr" role="img" aria-label="AA- 회사채 3년과 국고채 3년의 금리차 추이"></canvas></div><div class="kv" id="crInfo"></div></section>
+<section class="card c6" id="p7"><div class="ch"><span class="no">§7</span><h3>Policy Path · 통안 1년 vs 기준금리</h3><span class="sp"></span>
+<div class="seg" id="rng5"><button data-n="260" class="on">1Y</button><button data-n="780">3Y</button><button data-n="9999">전체</button></div></div>
+<div class="lg" id="lgPp"></div><div><canvas id="cPp" role="img" aria-label="통안채 1년 금리와 기준금리 추이"></canvas></div><div class="kv" id="ppInfo"></div>
+<p class="note">통안채 1년 금리는 앞으로 1년 동안의 기준금리 기대에 가깝습니다. 기준금리보다 낮으면 시장이 인하 쪽에, 높으면 인상 쪽에 무게를 둔다고 읽습니다. 기간 프리미엄이 섞여 있어 정확한 확률은 아닙니다.</p></section>
+</main>
+<footer>자료: 한국은행 경제통계시스템 ECOS(시장금리 일별 817Y002, 기준금리 722Y001). 콜·CD·통안·국고·회사채 값은 이 사이트의 국고채 모니터와 같은 출처입니다. 영업일 하루 세 번 GitHub Actions가 받아 계산합니다. 투자 권유가 아닙니다.<br>
+<span id="links"><a href="data/history.csv">전체 이력 CSV</a> · <a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/history.csv">이력 CSV</a>는 바로 받을 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>기준금리 경로 — 정하림</title>
+<meta name="description" content="통안채·국고채와 미 국채 금리에서 선도금리를 뽑아 시장이 가격에 담은 한국은행 기준금리와 연준 정책금리 경로를 매일 자동 계산하는 모니터">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.in{font:.72rem var(--font-mono);color:var(--text);background:var(--bg);border:1px solid var(--border-medium);border-radius:6px;padding:3px 6px;width:86px;text-align:right}
+select.in{width:auto;max-width:280px;text-align:left}
+input[type=range]{accent-color:var(--accent);width:100%}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;font-size:.78rem;color:var(--text-secondary)}
+.ctl b{font-family:var(--font-mono);color:var(--text)}
+.sbtn{font:.62rem var(--font-mono);letter-spacing:.06em;border:1px solid var(--border-medium);background:none;color:var(--text-muted);border-radius:999px;padding:3px 9px;cursor:pointer}
+.sbtn:hover{color:var(--accent)}
+</style>
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준일 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Monitor · Policy Rate Path · 영업일 하루 세 번 자동 갱신</span><span class="m">ECOS · U.S. Treasury · NY Fed · 이력 <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>기준금리 <em>경로</em></h1>
+<p class="lede">짧은 만기와 긴 만기 금리를 나누면 그 사이 구간의 금리(선도금리)가 나옵니다. 이를 지금 정책금리와 비교해 시장이 앞으로 한국은행과 연준이 금리를 얼마나 움직인다고 가격에 담았는지 봅니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>6</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c6" id="p1"><div class="ch"><span class="no">§1</span><h3>BOK Path · 한국은행 기준금리와 선도금리 %</h3></div>
+<div class="lg" id="lgKr"></div><div><canvas id="cKr" role="img" aria-label="한국은행 기준금리와 구간별 선도금리"></canvas></div><div class="kv" id="krInfo"></div></section>
+<section class="card c6" id="p2"><div class="ch"><span class="no">§2</span><h3>Fed Path · 연준 정책금리와 선도금리 %</h3></div>
+<div class="lg" id="lgUs"></div><div><canvas id="cUs" role="img" aria-label="연준 정책금리와 구간별 선도금리"></canvas></div><div class="kv" id="usInfo"></div></section>
+<section class="card c8" id="p3"><div class="ch"><span class="no">§3</span><h3>Implied Moves · 구간별 내재 변화</h3></div>
+<div class="tw"><table id="tFw"></table></div>
+<p class="note">선도금리 − 지금 정책금리를 25bp로 나눈 값이 &lsquo;25bp 몇 번&rsquo;입니다. 음수면 인하, 양수면 인상 쪽입니다. 긴 구간일수록 기간 프리미엄이 커서 실제 기대보다 높게 나오는 경향이 있습니다. 줄을 누르면 §4에 그 구간의 추이가 나옵니다.</p></section>
+<section class="card c4" id="p5"><div class="ch"><span class="no">§5</span><h3>Decisions · 최근 정책금리 변경</h3></div>
+<div class="tw"><table id="tCh"></table></div><div class="kv" id="chInfo"></div></section>
+<section class="card c6" id="p4"><div class="ch"><span class="no">§4</span><h3>History · 내재 변화 추이 bp</h3><span class="sp"></span><div class="seg" id="rng1"><button data-n="260">1Y</button><button data-n="9999" class="on">전체</button></div></div>
+<div class="lg" id="lgHs"></div><div><canvas id="cHs" role="img" aria-label="한국과 미국 내재 정책금리 변화 추이"></canvas></div><div class="kv" id="hsInfo"></div></section>
+<section class="card c6" id="p6"><div class="ch"><span class="no">§6</span><h3>Spreads · 시장금리 − 정책금리 bp</h3><span class="sp"></span><div class="seg" id="rng2"><button data-n="1" class="on">한국</button><button data-n="2">미국</button></div></div>
+<div class="tw"><table id="tSp"></table></div><div class="lg" id="lgSp"></div><div><canvas id="cSp" role="img" aria-label="시장금리와 정책금리 차이 추이"></canvas></div></section>
+</main>
+<footer>자료: 한국은행 경제통계시스템 ECOS(기준금리 722Y001, 시장금리 817Y002), 미 재무부 국채 수익률 곡선, 뉴욕 연준(연방기금 실효금리와 목표 범위). 이 사이트 다른 모니터가 받은 이력을 다시 계산합니다. 1년 이하는 단리, 넘으면 연 복리로 선도금리를 계산하며 기간 프리미엄과 수급 영향은 걷어내지 않았습니다. 투자 권유가 아닙니다.<br>
+<span id="links"><a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/latest.json">계산 결과</a>는 바로 받을 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>

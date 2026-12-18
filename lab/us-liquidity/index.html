@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>미국 달러 유동성 모니터 — 정하림</title>
+<meta name="description" content="SOFR·연방기금 금리와 정책금리 범위, 역레포 잔액, 상설레포 이용, 연준 보유자산 축소 속도를 매일 자동 갱신하는 모니터">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준일 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Monitor · USD Funding · 영업일 하루 세 번 자동 갱신</span><span class="m">NY Fed · 이력 <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>미국 달러 유동성 <em>모니터</em></h1>
+<p class="lede">미국 금융기관이 하루짜리 달러를 담보로 빌리는 금리(SOFR)가 연준이 정한 범위 안 어디에 있는지, 남는 돈이 쌓이던 역레포가 얼마나 줄었는지, 연준이 보유자산을 얼마나 빠르게 줄이는지를 함께 봅니다. 레포 금리가 범위 상단 쪽으로 붙으면 은행 준비금이 빠듯해졌다는 신호입니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>7</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c12" id="p1"><div class="ch"><span class="no">§1</span><h3>Reference Rates · %, 변화 bp</h3></div>
+<div class="tw"><table id="tMon"></table></div><p class="note">범위 위치는 연준 정책금리 범위 하단을 0, 상단을 100으로 놓은 지금 위치입니다. 거래량은 그날 그 금리 계산에 들어간 거래 규모(십억 달러)입니다.</p></section>
+<section class="card c8" id="p2"><div class="ch"><span class="no">§2</span><h3>SOFR in the Corridor · %</h3><span class="sp"></span>
+<div class="seg" id="rng1"><button data-n="130">6M</button><button data-n="260" class="on">1Y</button><button data-n="9999">전체</button></div></div>
+<div class="lg" id="lgCo"></div><div><canvas id="cCo" role="img" aria-label="SOFR, 연방기금 실효금리, SOFR 99백분위와 정책금리 범위 추이"></canvas></div></section>
+<section class="card c4" id="p3"><div class="ch"><span class="no">§3</span><h3>Spreads · bp</h3></div>
+<div class="tw"><table id="tSp"></table></div><p class="note" id="spNote"></p></section>
+<section class="card c6" id="p4"><div class="ch"><span class="no">§4</span><h3>Repo Pressure · bp</h3><span class="sp"></span>
+<div class="seg" id="rng2"><button data-n="130">6M</button><button data-n="260" class="on">1Y</button><button data-n="9999">전체</button></div></div>
+<div class="lg" id="lgRp"></div><div><canvas id="cRp" role="img" aria-label="SOFR와 연방기금 금리 차, SOFR와 범위 하단 차 추이"></canvas></div>
+<div class="tw"><table id="tSpk"></table></div></section>
+<section class="card c6" id="p5"><div class="ch"><span class="no">§5</span><h3>ON RRP · SRF · 십억 달러</h3><span class="sp"></span>
+<div class="seg" id="rng3"><button data-n="260">1Y</button><button data-n="9999" class="on">전체</button></div></div>
+<div class="lg" id="lgRr"></div><div><canvas id="cRr" role="img" aria-label="연준 역레포 잔액과 상설레포 이용액 추이"></canvas></div><div class="kv" id="rrInfo"></div>
+<p class="note">역레포는 머니마켓펀드 등이 남는 돈을 연준에 맡기는 창구입니다. 잔액이 바닥에 가까우면 시중의 여윳돈 완충이 사라졌다는 뜻입니다. 상설레포는 반대로 돈이 모자란 기관이 연준에서 빌리는 창구라, 이용이 잦아지면 빠듯하다는 신호입니다.</p></section>
+<section class="card c6" id="p6"><div class="ch"><span class="no">§6</span><h3>Fed Balance Sheet · SOMA 십억 달러</h3></div>
+<div class="lg" id="lgSo"></div><div><canvas id="cSo" role="img" aria-label="연준 공개시장계정 보유자산 합계와 구성 추이"></canvas></div><div class="kv" id="soInfo"></div></section>
+<section class="card c6" id="p7"><div class="ch"><span class="no">§7</span><h3>Volume · 십억 달러</h3><span class="sp"></span>
+<div class="seg" id="rng4"><button data-n="260" class="on">1Y</button><button data-n="9999">전체</button></div></div>
+<div class="lg" id="lgVo"></div><div><canvas id="cVo" role="img" aria-label="SOFR, TGCR, 연방기금 거래량 추이"></canvas></div>
+<p class="note">레포 거래량이 늘어나는 것은 국채 발행이 늘어 담보로 돈을 빌리려는 수요가 커졌다는 뜻이기도 합니다. 연방기금 거래량은 은행 간 무담보 거래라 훨씬 작습니다.</p></section>
+</main>
+<footer>자료: 뉴욕 연방준비은행 Markets Data API(기준금리, 레포·역레포 운용 결과, SOMA 보유 요약). 영업일 하루 세 번 GitHub Actions가 받아 계산합니다. 투자 권유가 아닙니다.<br>
+<span id="links"><a href="data/history.csv">전체 이력 CSV</a> · <a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/history.csv">이력 CSV</a>는 바로 받을 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>

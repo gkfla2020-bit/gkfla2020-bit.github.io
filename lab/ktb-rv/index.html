@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>국고채 상대가치 모니터 — 정하림</title>
+<meta name="description" content="국고채 기간별 3개월 캐리·롤다운, 곡선 맞춤 대비 싸고 비싼 만기, 버터플라이와 커브 스프레드의 위치를 매일 자동 계산하는 모니터">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준일 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Monitor · KTB Relative Value · 영업일 하루 세 번 자동 갱신</span><span class="m">ECOS · 이력 <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>국고채 <em>상대가치</em></h1>
+<p class="lede">곡선이 지금 모양 그대로 3개월 간다면 어느 만기가 가장 많이 버는지, 곡선 위에서 어느 만기가 혼자 싸거나 비싼지를 매일 계산합니다. 금리 수준을 맞히는 대신 만기 사이의 상대 위치를 보는 화면입니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>6</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c12" id="p1"><div class="ch"><span class="no">§1</span><h3>Carry Board · 3개월, bp</h3></div>
+<div class="tw"><table id="tCb"></table></div><p class="note">캐리는 조달금리(CD 91일)보다 더 받는 이자, 롤다운은 곡선이 그대로일 때 만기가 3개월 짧아지며 금리가 내려가는 몫입니다. 둘을 더한 손익분기는 3개월 동안 금리가 이만큼 오르기 전까지 손해가 아니라는 뜻이고, 위험 대비는 이를 지난 1년 3개월 금리 변화의 표준편차로 나눈 값입니다. 곡선 잔차는 실제 금리에서 곡선 맞춤 값을 뺀 것으로, 양수면 곡선보다 싸고 음수면 비쌉니다.</p></section>
+<section class="card c6" id="p2"><div class="ch"><span class="no">§2</span><h3>Carry + Roll · 만기별 손익분기 bp</h3></div>
+<div class="lg" id="lgCr"></div><div><canvas id="cCr" role="img" aria-label="만기별 캐리와 롤다운 막대, 위험 대비 비율"></canvas></div><div class="kv" id="crInfo"></div></section>
+<section class="card c6" id="p3"><div class="ch"><span class="no">§3</span><h3>Fitted Curve · 실제 vs 곡선 맞춤</h3></div>
+<div class="lg" id="lgFt"></div><div><canvas id="cFt" role="img" aria-label="오늘 국고채 금리 점과 Nelson-Siegel 곡선"></canvas></div><div class="kv" id="ftInfo"></div></section>
+<section class="card c6" id="p4"><div class="ch"><span class="no">§4</span><h3>Rich / Cheap · 곡선 잔차 bp</h3><span class="sp"></span><div class="seg" id="rng1"><button data-n="2">2Y</button><button data-n="3" class="on">3Y</button><button data-n="5">5Y</button><button data-n="10">10Y</button><button data-n="20">20Y</button><button data-n="30">30Y</button></div></div>
+<div class="lg" id="lgRs"></div><div><canvas id="cRs" role="img" aria-label="고른 만기의 곡선 잔차 추이"></canvas></div><div class="kv" id="rsInfo"></div></section>
+<section class="card c6" id="p5"><div class="ch"><span class="no">§5</span><h3>Butterfly · 2×가운데 − 양 끝, bp</h3></div>
+<div class="tw"><table id="tFl"></table></div><div class="lg" id="lgFl"></div><div><canvas id="cFl" role="img" aria-label="고른 버터플라이 스프레드 추이"></canvas></div>
+<p class="note">버터플라이가 1년 평균보다 크면(z가 양수) 가운데 만기가 양 끝보다 싸다는 뜻입니다. 표의 줄을 누르면 아래 그래프가 바뀝니다.</p></section>
+<section class="card c12" id="p6"><div class="ch"><span class="no">§6</span><h3>Curve Spreads · 기울기와 스티프너 캐리</h3><span class="sp"></span><div class="seg" id="rng3"><button data-n="260">1Y</button><button data-n="9999" class="on">전체</button></div></div>
+<div class="tw"><table id="tSp"></table></div><div class="lg" id="lgSp"></div><div><canvas id="cSp" role="img" aria-label="국고채 커브 스프레드 추이"></canvas></div>
+<p class="note">스티프너 캐리는 짧은 만기를 사고 긴 만기를 같은 금리 위험(듀레이션)만큼 판 거래가, 곡선이 그대로일 때 3개월 동안 스프레드 기준으로 버는 bp입니다. 음수면 곡선이 가만히 있을 때 플래트너 쪽이 유리합니다. 표의 줄을 누르면 그래프가 바뀝니다.</p></section>
+</main>
+<footer>자료: 한국은행 경제통계시스템 ECOS(시장금리 일별 817Y002). 이 사이트 국고채 모니터가 받은 이력을 다시 계산합니다. 곡선 맞춤은 Nelson-Siegel, 듀레이션은 액면 채권 가정입니다. 투자 권유가 아닙니다.<br>
+<span id="links"><a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/latest.json">계산 결과</a>는 바로 받을 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>커브 국면 — 정하림</title>
+<meta name="description" content="국고채와 미 국채의 금리 수준과 기울기 변화로 강세·약세 스티프닝·플래트닝 국면을 매일 나누고, 지난 1년 국면 비중과 전환을 보여 주는 모니터">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.in{font:.72rem var(--font-mono);color:var(--text);background:var(--bg);border:1px solid var(--border-medium);border-radius:6px;padding:3px 6px;width:86px;text-align:right}
+select.in{width:auto;max-width:280px;text-align:left}
+input[type=range]{accent-color:var(--accent);width:100%}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;font-size:.78rem;color:var(--text-secondary)}
+.ctl b{font-family:var(--font-mono);color:var(--text)}
+.sbtn{font:.62rem var(--font-mono);letter-spacing:.06em;border:1px solid var(--border-medium);background:none;color:var(--text-muted);border-radius:999px;padding:3px 9px;cursor:pointer}
+.sbtn:hover{color:var(--accent)}
+.rg{display:inline-block;font:.62rem var(--font-mono);border-radius:999px;padding:2px 8px;border:1px solid var(--border-medium)}
+</style>
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준일 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Monitor · Curve Regime · 영업일 하루 세 번 자동 갱신</span><span class="m">ECOS · U.S. Treasury · 이력 <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>커브 <em>국면</em></h1>
+<p class="lede">금리가 내리면서 장단기 차이가 벌어지면 강세 스티프닝, 오르면서 좁혀지면 약세 플래트닝입니다. 국고채(3년·10년)와 미 국채(2년·10년)가 지금 어느 국면에 있는지, 지난 1년 동안 어떤 국면이 얼마나 오래 갔는지 봅니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>6</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c6" id="p1"><div class="ch"><span class="no">§1</span><h3>Now · 기간별 국면</h3></div>
+<div class="tw"><table id="tNow"></table></div>
+<p class="note">수준은 10년 금리, 기울기는 10년 − 단기 금리(bp)입니다. 수준이 내리면 강세, 오르면 약세, 기울기가 커지면 스티프닝, 작아지면 플래트닝입니다. 둘 다 2bp보다 작게 움직이면 보합으로 봅니다.</p></section>
+<section class="card c6" id="p2"><div class="ch"><span class="no">§2</span><h3>Quadrant · 1개월 변화 분포 bp</h3><span class="sp"></span><div class="seg" id="rng1"><button data-n="1" class="on">국고채</button><button data-n="2">미 국채</button></div></div>
+<div class="lg" id="lgQd"></div><div><canvas id="cQd" role="img" aria-label="지난 1년 1개월 수준 변화와 기울기 변화 점"></canvas></div><div class="kv" id="qdInfo"></div></section>
+<section class="card c8" id="p3"><div class="ch"><span class="no">§3</span><h3>Timeline · 10년 금리와 1개월 국면</h3></div>
+<div class="lg" id="lgTl"></div><div><canvas id="cTl" role="img" aria-label="10년 금리와 국면별 음영"></canvas></div><div class="kv" id="tlInfo"></div></section>
+<section class="card c4" id="p4"><div class="ch"><span class="no">§4</span><h3>Mix · 지난 1년 국면 비중</h3></div>
+<div class="tw"><table id="tMix"></table></div><p class="note">1개월 창 기준으로 하루하루 나눈 국면의 비중과, 한 번 들어가면 평균 며칠 이어졌는지입니다.</p></section>
+<section class="card c6" id="p5"><div class="ch"><span class="no">§5</span><h3>Transitions · 국면 전환 횟수</h3></div>
+<div class="tw"><table id="tTr"></table></div><p class="note">행의 국면이 끝난 뒤 열의 국면으로 넘어간 횟수입니다(보합 구간은 건너뜀). 진할수록 자주 일어난 전환입니다.</p></section>
+<section class="card c6" id="p6"><div class="ch"><span class="no">§6</span><h3>Slope · 장단기 기울기 bp</h3></div>
+<div class="lg" id="lgSl"></div><div><canvas id="cSl" role="img" aria-label="국고채와 미 국채 장단기 기울기 추이"></canvas></div><div class="kv" id="slInfo"></div></section>
+</main>
+<footer>자료: 한국은행 경제통계시스템 ECOS(시장금리 일별 817Y002), 미 재무부 국채 수익률 곡선. 이 사이트 국고채·미국 금리 모니터가 받은 이력을 다시 계산합니다. 투자 권유가 아닙니다.<br>
+<span id="links"><a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/latest.json">계산 결과</a>는 바로 받을 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>

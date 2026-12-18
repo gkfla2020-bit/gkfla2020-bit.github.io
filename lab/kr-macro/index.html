@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>한국 거시 지표 모니터 — 정하림</title>
+<meta name="description" content="한국은행 100대 통계지표와 기준금리·물가·경상수지를 매일 자동으로 받아 새 발표를 표시하는 모니터">
+<script>(function(){try{var s=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',(s==='dark'||s==='light')?s:'light')}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+.groups{columns:3 300px;column-gap:22px}
+.grp-b{break-inside:avoid;margin:0 0 16px}
+.grp-b h4{font:.58rem var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);margin:0 0 4px;padding-bottom:4px;border-bottom:1px solid var(--border-medium);font-weight:400}
+.grp-b table td.nm{max-width:150px;white-space:normal;line-height:1.35}
+.spk{display:inline-block;vertical-align:middle}
+.u{color:var(--text-faint);font-size:.66rem;margin-left:3px}
+.new{font:.52rem var(--font-mono);letter-spacing:.08em;padding:1px 4px;border-radius:3px;background:var(--accent-soft);color:var(--accent);margin-left:5px;vertical-align:1px}
+.ch .m{font:.6rem var(--font-mono);color:var(--text-faint);letter-spacing:.06em}
+.miss{color:var(--text-faint);font-size:.76rem;padding:10px 0}
+</style>
+</head><body><div class="wrap">
+<p class="back"><a href="/">← 블로그</a></p>
+<div class="status"><span class="dot" id="dot"></span><b id="live">연결 중</b><span>기준일 <b id="sDate">-</b></span><span>갱신 <b id="sUpd">-</b></span><span id="sAuto"></span>
+<span class="r"><span>SEOUL <b id="clk">--:--:--</b></span><button id="theme" type="button" aria-label="화면 밝기 바꾸기">◐</button></span></div>
+<div class="err" id="err"></div>
+<div class="eyebrow"><span>Live Monitor · Korea Macro · 영업일 하루 세 번 자동 갱신</span><span class="m">한국은행 ECOS · <span id="sRows">-</span></span></div>
+<div class="head"><div><h1>한국 거시 지표 <em>모니터</em></h1>
+<p class="lede">한국은행이 고른 100대 통계지표를 매번 받아 두고, 지난번과 다른 시점의 값이 보이면 새 발표로 표시합니다. 기준금리·물가·경상수지는 6년 이력을 따로 받아 실질금리와 함께 그립니다.</p></div>
+<div class="keys">패널 이동 <kbd>1</kbd>–<kbd>5</kbd></div></div>
+<div class="tape"><div class="run" id="tape"></div></div>
+<div class="kpis" id="kpis"></div>
+<main class="grid">
+<section class="card c8" id="p1"><div class="ch"><span class="no">§1</span><h3>Policy Rate vs CPI · 월, %</h3></div>
+<div class="lg" id="lgPc"></div><div><canvas id="cPc" role="img" aria-label="한국은행 기준금리와 소비자물가 상승률(전년동월비), 물가안정목표 2% 비교. 최근 값은 위 숫자 칸에 있습니다."></canvas></div>
+<p class="note">물가 상승률은 소비자물가 총지수의 전년 같은 달 대비 변화입니다. 점선은 한국은행 물가안정목표 2%입니다.</p></section>
+<section class="card c4" id="p2"><div class="ch"><span class="no">§2</span><h3>Recent Releases · 최근 2주</h3></div>
+<div class="tw"><table id="tRec"></table></div>
+<p class="note">월·분기·연 지표 가운데 지난 2주 안에 새 시점의 값이 처음 보인 것입니다. 날짜는 이 페이지가 그 값을 처음 받은 날이라 실제 발표일보다 하루쯤 늦을 수 있습니다.</p></section>
+<section class="card c6" id="p3"><div class="ch"><span class="no">§3</span><h3>Real Policy Rate · 기준금리 − 물가 상승률</h3></div>
+<div><canvas id="cReal" role="img" aria-label="기준금리에서 소비자물가 상승률을 뺀 실질 기준금리의 월별 추이"></canvas></div>
+<p class="note">0보다 위면 물가를 빼고도 금리가 양수라 통화정책이 긴축 쪽, 아래면 완화 쪽으로 읽습니다. 사후 물가로 뺀 값이라 기대 물가 기준과는 다를 수 있습니다.</p></section>
+<section class="card c6" id="p4"><div class="ch"><span class="no">§4</span><h3>Current Account · 월, 억 달러</h3></div>
+<div class="lg" id="lgCa"></div><div><canvas id="cCa" role="img" aria-label="월별 경상수지 막대와 최근 12개월 합계 선"></canvas></div>
+<p class="note">막대는 월별 경상수지, 선은 최근 12개월 합계를 12로 나눈 월평균입니다.</p></section>
+<section class="card c12" id="p5"><div class="ch"><span class="no">§5</span><h3>Key Statistics · 한국은행 100대 통계지표</h3><span class="sp"></span><span class="m" id="since"></span></div>
+<div class="groups" id="groups"></div>
+<p class="note">변화는 이 페이지가 쌓아 둔 바로 전 시점과 비교한 값입니다. 처음 받은 지표는 전 시점이 없어 비워 둡니다. 작은 선은 쌓인 시점(최대 24개)의 흐름입니다.</p></section>
+</main>
+<footer>출처: 한국은행 경제통계시스템(ECOS) 100대 통계지표와 통계표 722Y001(기준금리), 901Y009(소비자물가지수), 301Y013(경상수지). 정보 제공용 화면입니다.<br>
+<span id="links"><a href="data/latest.json">계산 결과 JSON</a> · <a href="../">다른 모니터</a></span></footer>
+</div>
+<noscript><p style="padding:20px">이 화면은 자바스크립트가 필요합니다. <a href="data/latest.json">계산 결과 JSON</a>은 바로 볼 수 있습니다.</p></noscript>
+<script src="../assets/chart.js"></script>
+<script src="app.js"></script>
+</body></html>
