@@ -126,7 +126,9 @@ def build(money: dict, ktb: dict, usr: dict, usl: dict, generated: str) -> dict:
                [("u3m", "국채 3개월 − 정책금리", "m3"), ("u1y", "국채 1년 − 정책금리", "y1"), ("u2y", "국채 2년 − 정책금리", "y2")], us_label)
     us["kind"] = us_kind
     if us_kind == "range":
-        last_eff = eff[max(d for d in eff if d <= udays[-1])] if any(d <= udays[-1] for d in eff) else {}
+        # 기준으로 쓴 것과 같은 날(범위가 있는 마지막 날)의 범위를 보여 준다
+        ds = [d for d in rng if d <= udays[-1]]
+        last_eff = eff[max(ds)] if ds else {}
         us["range"] = [last_eff.get("lo"), last_eff.get("hi")]
     kr["date"], us["date"] = kdays[-1], udays[-1]
     kr["first"], us["first"] = kdays[0], udays[0]

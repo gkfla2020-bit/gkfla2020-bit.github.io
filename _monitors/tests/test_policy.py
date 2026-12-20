@@ -44,3 +44,15 @@ def test_us_anchor_falls_back_to_effr():
 def test_ffill_carries_last_decision():
     out = policy._ffill({"2026-01-05": 2.5, "2026-03-02": 2.25}, ["2026-01-01", "2026-01-05", "2026-02-10", "2026-03-02"])
     assert out == {"2026-01-01": None, "2026-01-05": 2.5, "2026-02-10": 2.5, "2026-03-02": 2.25}
+
+
+def test_us_range_matches_anchor_when_last_row_has_no_range():
+    # 마지막 EFFR 행에 목표 범위가 빠져도, 화면에 보이는 범위는 기준으로 쓴 직전 범위와 같아야 한다
+    usl = L("fixture_usliq.json")
+    eff = usl["rates"]["EFFR"]
+    last = max(d for d in eff if d <= _d()["us"]["date"])
+    eff[last] = {k: v for k, v in eff[last].items() if k not in ("lo", "hi")}
+    d = _d(usl=usl)
+    assert d["us"]["kind"] == "range"
+    lo, hi = d["us"]["range"]
+    assert lo is not None and hi is not None and abs((lo + hi) / 2 - d["us"]["anchor"]) < 1e-9
