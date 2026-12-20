@@ -133,7 +133,8 @@ def cross(summ: dict) -> list[dict]:
         sa, sb = summ.get(a) or {}, summ.get(b) or {}
         va, vb = sa.get(fa), sb.get(fb)
         row = {"a": a, "fa": fa, "b": b, "fb": fb, "label": label, "va": va, "vb": vb,
-               "da": str(data_date(sa) or ""), "db": str(data_date(sb) or "")}
+               "da": str((sa.get("field_dates") or {}).get(fa) or data_date(sa) or ""),
+               "db": str((sb.get("field_dates") or {}).get(fb) or data_date(sb) or "")}
         if not (_num(va) and _num(vb)):
             row["state"] = "skip"
         elif row["da"] != row["db"]:

@@ -294,7 +294,9 @@ def build(data: dict, generated: str) -> dict:
            "first": dates[0], "n_days": len(dates)}
     b = {x["k"]: x for x in board}
     out["summary"] = {"date": asof, "temp": None if temp is None else round(temp), "kospi_d1": b.get("kospi", {}).get("d1"),
-                      "spx_d1": b.get("spx", {}).get("d1"), "usdkrw": b.get("usdkrw", {}).get("last"), "vix": b.get("vix", {}).get("last"), "generated_kst": generated}
+                      "spx_d1": b.get("spx", {}).get("d1"), "usdkrw": b.get("usdkrw", {}).get("last"), "vix": b.get("vix", {}).get("last"), "generated_kst": generated,
+                      # 항목마다 마지막 관측일이 다르다(기준일은 그중 가장 늦은 날). 모니터끼리 대조할 때 이 날짜로 맞춘다.
+                      "field_dates": {f: b[k]["date"] for f, k in (("kospi_d1", "kospi"), ("spx_d1", "spx"), ("usdkrw", "usdkrw"), ("vix", "vix")) if k in b}}
     return out
 
 

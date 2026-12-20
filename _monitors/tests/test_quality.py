@@ -64,3 +64,11 @@ def test_cross_check_flags_disagreement_and_skips_other_dates():
     s["us-liquidity"]["effr"] = 4.33
     assert {(r["fa"], r["b"]): r["state"] for r in quality.cross(s)}[("ff", "us-liquidity")] == "date"
     assert got[("base", "policy")] == "skip"
+
+
+def test_cross_check_uses_field_dates():
+    """크로스에셋 기준일은 비트코인·국고채 때문에 하루 늦을 수 있어도 코스피 항목은 제 관측일로 대조한다."""
+    s = {"kr-equity": {"date": "2026-12-17", "kospi_d1": 2.26},
+         "cross-asset": {"date": "2026-12-18", "kospi_d1": 2.26, "field_dates": {"kospi_d1": "2026-12-17"}}}
+    row = next(r for r in quality.cross(s) if r["fb"] == "kospi_d1")
+    assert row["state"] == "ok" and row["db"] == "2026-12-17"

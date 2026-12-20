@@ -12,7 +12,11 @@
   }
   function badge(s) { return '<span style="display:inline-block;padding:1px 7px;border:1px solid ' + s[1] + ';color:' + s[1] + ';border-radius:3px;font-size:11px;white-space:nowrap">' + s[0] + '</span>'; }
   function link(k, t) { return window.MON_INLINE ? esc(t.title || k) : '<a href="../' + k + '/">' + esc(t.title || k) + '</a>'; }
-  function age(t) { return t.age_days == null ? '—' : t.age_days <= 0 ? '오늘' : t.age_days + '일 전'; }
+  function age(t) {
+    // 경과일은 보는 날(서울 날짜) 기준으로 다시 센다. 실행 때 저장한 age_days는 주말·휴일 동안 그대로 멈춰 있다.
+    var n = t.age_days;
+    if (t.data_date && /^\d{4}-\d{2}-\d{2}/.test(t.data_date)) { var k = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); n = Math.round((Date.parse(k) - Date.parse(t.data_date.slice(0, 10))) / 864e5); }
+    return n == null || !isFinite(n) ? '—' : n <= 0 ? '오늘' : n + '일 전'; }
   function stamp(s) { return !s ? '—' : D.fixture ? '예시' : s.slice(5); }
   function render_all() {
     var keys = Object.keys(D.tools), n = [0, 0, 0, 0];
