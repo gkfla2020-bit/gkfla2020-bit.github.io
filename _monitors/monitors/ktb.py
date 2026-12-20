@@ -23,6 +23,8 @@ def fetch(state: dict) -> list[str]:
     log = []
     codes = ecos.item_codes()
     state["codes"] = codes
+    if ecos.LAST_CREDIT_ITEMS:   # 목록 조회가 실패하면 지난번 기록을 그대로 둔다
+        state["credit_items"] = list(ecos.LAST_CREDIT_ITEMS)
     hist = state["hist"]
     end = ecos.now_kst().date()
     last = max(hist) if hist else None

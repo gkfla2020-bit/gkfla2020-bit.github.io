@@ -73,12 +73,17 @@ FALLBACK = {"call": "010101000", "cd91": "010502000", "msb91": "010400001", "ktb
             "ktb50": "010240000", "aa3": "010300000", "bbb3": "010320000"}
 
 
+CREDIT_PAT = r"회사채|산금채|은행채|여전채|카드채|공사채"
+LAST_CREDIT_ITEMS: list[dict] = []   # 마지막 목록 조회에서 본 신용 채권 항목(어떤 등급·만기가 있는지 기록용)
+
+
 def item_codes() -> dict[str, dict]:
     """817Y002 항목 목록에서 이름으로 코드를 찾고, 못 찾으면 예비 코드를 쓴다."""
     try:
         items = [r for r in _page("StatisticItemList", STAT, "list_total_count") if r.get("CYCLE", "D") == "D"]
     except RuntimeError:
         items = []
+    LAST_CREDIT_ITEMS[:] = [{"code": r.get("ITEM_CODE"), "name": r.get("ITEM_NAME")} for r in items if re.search(CREDIT_PAT, r.get("ITEM_NAME", ""))]
     out = {k: {"code": c, "name": None, "from": "fallback"} for k, c in FALLBACK.items()}
     for k, _, pat in SERIES:
         hit = [r for r in items if re.search(pat, r.get("ITEM_NAME", ""))]
