@@ -18,6 +18,45 @@ CORE = [
 ]
 
 
+# 금융안정 지표용 추가 계열: key, 통계표, 이름. 항목은 묶음(지역·유형 등)마다 전국·총지수 쪽을 고른다
+EXTRA = [("hpi", "901Y149", "주택매매가격지수(기준월 2026.06)"), ("jpi", "901Y150", "주택전세가격지수(기준월 2026.06)")]
+PICK = r"^(전국|총지수|종합|전체)$"
+
+
+def pick_items(rows: list[dict]) -> tuple[str, list[str]]:
+    """항목 목록에서 묶음(GRP_CODE)마다 하나씩: 이름이 PICK에 맞는 첫 항목, 없으면 묶음의 첫 항목. 조회 경로 'A/B'와 이름들."""
+    groups: dict = {}
+    for r in rows:
+        groups.setdefault(r.get("GRP_CODE") or "", []).append(r)
+    codes, names = [], []
+    for g in sorted(groups):
+        its = groups[g]
+        hit = next((r for r in its if re.search(PICK, (r.get("ITEM_NAME") or "").strip())), its[0])
+        codes.append(hit["ITEM_CODE"])
+        names.append((hit.get("ITEM_NAME") or "").strip())
+    return "/".join(codes), names
+
+
+def fetch_extra(state: dict, today: str) -> list[str]:
+    log = []
+    ex = state.setdefault("extra", {})
+    end = date.fromisoformat(today)
+    for key, stat, name in EXTRA:
+        cur = ex.get(key) or {}
+        try:
+            if not cur.get("path"):
+                path, names = pick_items(ecos.items(stat))
+                cur = {"stat": stat, "name": name, "path": path, "items": names}
+            pts = ecos.series(stat, "M", f"{end.year - 6}01", f"{end:%Y%m}", cur["path"])
+            if pts:
+                cur["pts"] = [[_norm_cycle(t), v] for t, v in pts]
+            ex[key] = cur
+            log.append(f"{key} {stat}/{cur['path']} ({'·'.join(cur['items'])}): {len(pts)}행")
+        except (RuntimeError, KeyError, IndexError) as e:
+            log.append(f"{key} {stat} 실패: {e}")
+    return log
+
+
 # 찾을 통계표 이름: 주택가격(매매·전세·KB), 가계 소득·처분가능소득, 가계부채 비율
 TABLE_PAT = r"주택.*가격|주택가격|아파트.*가격|가계.*소득|처분가능소득|가계.*부채|가계신용"
 
@@ -67,6 +106,7 @@ def fetch(state: dict, today: str) -> list[str]:
             log.append(f"{key} {stat}/{code}: {len(pts)}행")
         except RuntimeError as e:
             log.append(f"{key} 실패: {e}")
+    log += fetch_extra(state, today)
     # 금융안정 지표용: 주택가격·가계소득 통계표가 ECOS에 어떤 코드로 있는지 찾아 둔다(한 번 다 훑으면 멈춤)
     try:
         scan = ecos.table_scan(state.get("table_scan") or {}, TABLE_PAT)
