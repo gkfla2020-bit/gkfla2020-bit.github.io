@@ -16,7 +16,8 @@ def get(url: str, tries: int = 5, timeout: int = 40, headers: dict | None = None
         except Exception as e:
             last = e
             time.sleep(2 * (i + 1))
-    raise RuntimeError(f"요청 실패 {url[:80]}: {last}")
+    # 원인을 앞에 둔다: 호출한 쪽이 메시지를 잘라 기록해도 HTTP 상태나 시간 초과가 남는다
+    raise RuntimeError(f"요청 실패({str(last)[:120]}) {url[:80]}")
 
 
 def get_json(url: str, **kw):

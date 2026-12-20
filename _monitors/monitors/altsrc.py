@@ -284,7 +284,7 @@ def history(key: str, since: str | None, today: date) -> tuple[dict, str]:
         try:
             return alt(kind, sym, start, today), f"{SRC_NAME.get(kind, kind)} {sym}"
         except Exception as e:
-            errs.append(f"{kind} {sym}: {str(e)[:80]}")
+            errs.append(f"{kind} {sym}: {str(e)[:160]}")
     raise RuntimeError(" / ".join(errs) or "출처 없음")
 
 
