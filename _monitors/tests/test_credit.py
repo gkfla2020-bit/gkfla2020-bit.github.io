@@ -51,3 +51,14 @@ def test_short_history_raises():
     except RuntimeError:
         return
     assert False
+
+
+def test_no_valid_segment_raises_clear_error():
+    import pytest
+    from monitors import credit
+    # 날짜는 충분하지만 회사채 금리가 전부 비어 있으면 알아볼 수 있는 오류로 멈춘다
+    days = [f"2025-{m:02d}-{d:02d}" for m in range(1, 13) for d in range(1, 29)]
+    money = {"hist": {"aa3": {x: None for x in days}, "ktb3": {x: 3.0 for x in days}, "bbb3": {}}}
+    money["hist"]["aa3"] = {x: float("nan") for x in days}
+    with pytest.raises(RuntimeError, match="계산할 스프레드 없음"):
+        credit.build(money, {"hist": {}}, "fixture")

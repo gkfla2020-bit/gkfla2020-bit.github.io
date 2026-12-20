@@ -99,6 +99,8 @@ def build(money: dict, us: dict, generated: str) -> dict:
         s = _stats(days, a, dur, bname, base)
         s.update({"id": sid, "mkt": mk, "name": name, "what": what})
         segs.append(s)
+    if not segs:
+        raise RuntimeError("계산할 스프레드 없음(모든 구간의 유효 이력이 300일 미만)")
     by = {s["id"]: s for s in segs}
     # 국내 AA-와 미 투자등급: 같은 날짜의 1년 z-점수와 1개월 변화 상관
     cross = None

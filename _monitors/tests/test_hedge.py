@@ -46,3 +46,14 @@ var b={ust:4.2,ktb:3.0},out=[];[0,30,50,90].forEach(function(h){var x=beFx(b,h);
 out.push(Math.abs(ret(b,100,7)-(4.2-1.1)));console.log(JSON.stringify(out));"""
     r = json.loads(subprocess.check_output(["node", "-e", js]).decode())
     assert max(r) < 1e-9
+
+
+def test_rolling_vol_series_ends_on_last_day():
+    # 63일 실현 변동성 선이 마지막 날까지 이어지고, 마지막 값이 마지막 63일 수익률로 계산된 값인지
+    import numpy as np
+    d = _d()
+    s = d["series"]["rv63"]
+    assert s[-1][0] == d["date"]
+    sp = [v for _, v in d["series"]["spot"]]
+    r = np.diff(np.log(np.array(sp)))[-63:]
+    assert abs(s[-1][1] - float(np.sqrt((r ** 2).mean() * 252) * 100)) < 0.006   # 소수 2자리 반올림 안쪽

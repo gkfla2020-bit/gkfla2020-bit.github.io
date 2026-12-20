@@ -76,7 +76,7 @@ def build(ktb: dict, us: dict, fx: dict, generated: str) -> dict:
         raise RuntimeError("비교할 만기 없음")
     r = np.diff(np.log(spot))
     rv63 = float(np.std(r[-63:]) * np.sqrt(252) * 100)
-    rv = np.sqrt(np.convolve(r ** 2, np.ones(63) / 63, "valid") * 252) * 100
+    rv = np.sqrt(np.convolve(r ** 2, np.ones(63) / 63, "valid") * 252) * 100   # rv[i]: r[i..i+62] → days[i+63]에서 끝나는 63일
     y1 = spot[-WIN:]
     m12 = np.log(spot[WIN:] / spot[:-WIN]) * 100 if len(spot) > WIN + 20 else np.log(spot[63:] / spot[:-63]) * 100 * 2
     dist = {"p5": float(np.percentile(m12, 5)), "p25": float(np.percentile(m12, 25)), "med": float(np.median(m12)),
@@ -94,7 +94,7 @@ def build(ktb: dict, us: dict, fx: dict, generated: str) -> dict:
             "hedge_d1m": _chg(hedge * 100, 21), "hedge_z": hz, "hedge_pct": _pct(hedge * 100), "swap3m": float(swap3m[-1]),
             "board": board, "fx": fx,
             "series": {"hedge": _ser(days, hedge), "swap3m": _ser(days, swap3m, 2), "spot": _ser(days, spot, 2),
-                       "rv63": _ser(days[64:], rv, 2), "pick": {k: _ser(days, v, 1) for k, v in pick_series.items()},
+                       "rv63": _ser(days[63:], rv, 2), "pick": {k: _ser(days, v, 1) for k, v in pick_series.items()},
                        "raw10": _ser(days, (A(uh, "y10") - A(kh, "ktb10")) * 100, 1)},
             "summary": summary}
 
