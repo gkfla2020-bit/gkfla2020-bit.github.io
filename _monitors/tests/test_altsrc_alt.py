@@ -95,3 +95,23 @@ def test_fetch_refetches_when_source_changes(monkeypatch):
     assert ("btc", None) in seen                      # 선물 이력 위에 현물을 잇지 않고 새로 받음
     assert data["btc"] == {"2026-12-16": 97000.0, "2026-12-17": 98000.0}
     assert data["_src"]["btc"] == "Coinbase"
+
+
+def test_parse_cboe_json():
+    j = {"symbol": "_SPX", "data": [{"date": "2026-12-17", "open": 1, "close": 6801.25}, {"date": "2026-12-18", "close": "6810.5"},
+                                     {"date": "bad", "close": 1}, {"date": "2026-12-19", "close": None}]}
+    assert altsrc.parse_cboe_json(j) == {"2026-12-17": 6801.25, "2026-12-18": 6810.5}
+    assert altsrc.parse_cboe_json([]) == {} and altsrc.parse_cboe_json({"x": 1}) == {}
+
+
+def test_parse_nikkei_shift_jis():
+    txt = "データ日付,終値,始値,高値,安値\r\n2026/12/17,\"50,123.45\",1,1,1\r\n2026/12/18,50200.1,1,1,1\r\n本資料は日経の著作物です\r\n"
+    assert altsrc.parse_nikkei(txt.encode("cp932")) == {"2026-12-17": 50123.45, "2026-12-18": 50200.1}
+
+
+def test_spx_falls_back_to_cboe(monkeypatch):
+    monkeypatch.setattr(altsrc, "fred", _fred_down)
+    monkeypatch.setattr(altsrc, "_down", set())
+    monkeypatch.setattr(altsrc.http, "get_json", lambda url, **kw: {"data": [{"date": "2026-12-18", "close": 6810.5}]} if "_SPX.json" in url else None)
+    got, tag = altsrc.history("spx", "2026-12-15", date(2026, 12, 18))
+    assert got == {"2026-12-18": 6810.5} and tag == "Cboe SPX"
