@@ -24,10 +24,10 @@
     var rows = [['정상', n[0] + '개', '전체 ' + keys.length + '개 중'], ['점검 경고', n[1] + '개', '값이 범위 밖이거나 비어 있음'], ['지연', n[2] + '개', '기준일이 오래됨'], ['실패', n[3] + '개', '이번 실행에서 오류'], ['마지막 점검', D.fixture ? '예시' : D.checked_kst.slice(5), 'KST']];
     $('kpis').innerHTML = rows.map(function (r) { return '<div class="kpi"><b>' + r[1] + '</b><span>' + r[0] + '</span><small>' + r[2] + '</small></div>'; }).join('');
     keys.sort(function (a, b) { return state(D.tools[b])[2] - state(D.tools[a])[2]; });
-    $('tSt').innerHTML = '<tr><th>모니터</th><th>상태</th><th>기준일</th><th>경과</th><th>마지막 성공</th><th>마지막 시도</th><th>소요</th><th>연속 실패</th></tr>' + keys.map(function (k) {
+    $('tSt').innerHTML = '<tr><th>모니터</th><th>상태</th><th>기준일</th><th>경과</th><th>마지막 성공</th><th>마지막 시도</th><th>소요</th><th>연속 실패</th><th>코드 점검</th></tr>' + keys.map(function (k) {
       var t = D.tools[k];
       return '<tr><td class="nm">' + link(k, t) + '</td><td>' + badge(state(t)) + '</td><td>' + (t.data_date || '—') + '</td><td>' + age(t) + '</td><td>' + stamp(t.last_ok) + '</td><td>' + stamp(t.last_try) +
-        '</td><td>' + (t.secs == null ? '—' : t.secs.toFixed(1) + '초') + '</td><td>' + (t.fails ? '<span class="neg">' + t.fails + '회</span>' : '<span class="zero">0</span>') + '</td></tr>'; }).join('');
+        '</td><td>' + (t.secs == null ? '—' : t.secs.toFixed(1) + '초') + '</td><td>' + (t.fails ? '<span class="neg">' + t.fails + '회</span>' : '<span class="zero">0</span>') + '</td><td>' + (t.review ? '<span title="' + esc(t.review.note) + '">' + t.review.date.slice(5) + '</span>' : '—') + '</td></tr>'; }).join('');
     var bad = keys.filter(function (k) { var t = D.tools[k]; return (t.warns && t.warns.length) || t.err; });
     $('chk').innerHTML = bad.length ? '<div class="tw"><table><tr><th>모니터</th><th>내용</th></tr>' + bad.map(function (k) {
       var t = D.tools[k], items = (t.warns || []).slice(); if (t.err) items.unshift('실행 오류: ' + t.err);
@@ -42,6 +42,10 @@
       return '<tr><td class="nm">' + esc(r.label) + '</td><td>' + nm(r.a) + '<br><small class="zero">' + esc(r.da || '—') + '</small></td><td>' + fmt(r.va) +
         '</td><td>' + nm(r.b) + '<br><small class="zero">' + esc(r.db || '—') + '</small></td><td>' + fmt(r.vb) + '</td><td>' + badge(s) + '</td></tr>'; }).join('') + '</table></div>'
       : '<p class="note">대조 결과가 아직 없습니다. 다음 실행부터 기록됩니다.</p>';
+    var rv = keys.filter(function (k) { return D.tools[k].review; }).sort(function (a, b) { return D.tools[b].review.date < D.tools[a].review.date ? -1 : 1; });
+    $('rvw').innerHTML = rv.length ? '<div class="tw"><table><tr><th>모니터</th><th>점검일</th><th>결과</th></tr>' + rv.map(function (k) { var r = D.tools[k].review;
+      return '<tr><td class="nm">' + link(k, D.tools[k]) + '</td><td>' + esc(r.date) + '</td><td>' + esc(r.note) + '</td></tr>'; }).join('') + '</table></div>'
+      : '<p class="note">점검 기록이 다음 실행부터 나옵니다.</p>';
     $('sDate').textContent = D.fixture ? '예시' : D.checked_kst + ' KST'; $('sRows').textContent = keys.length + '개';
   }
   function setLive(cls, txt) { $('dot').className = 'dot ' + cls; $('live').textContent = txt; }

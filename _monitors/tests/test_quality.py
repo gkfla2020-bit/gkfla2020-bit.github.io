@@ -72,3 +72,12 @@ def test_cross_check_uses_field_dates():
          "cross-asset": {"date": "2026-12-18", "kospi_d1": 2.26, "field_dates": {"kospi_d1": "2026-12-17"}}}
     row = next(r for r in quality.cross(s) if r["fb"] == "kospi_d1")
     assert row["state"] == "ok" and row["db"] == "2026-12-17"
+
+
+def test_review_record_is_attached_to_status():
+    from datetime import datetime
+    for k, (d, note) in quality.REVIEW.items():
+        assert k in quality.TITLES and len(d) == 10 and note
+    p = quality.status({}, "hedge", True, {"date": "2026-12-18"}, datetime(2026, 12, 20, 9, 0), 1.0, None)
+    assert p["review"]["date"] == quality.REVIEW["hedge"][0]
+    assert quality.status({}, "없는도구", False, None, datetime(2026, 12, 20, 9, 0), 1.0, "x")["review"] is None

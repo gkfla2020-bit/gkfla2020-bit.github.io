@@ -90,11 +90,37 @@ def check(tool: str, summary: dict | None, today: date) -> dict:
     return out
 
 
+# 코드 점검 기록: 도구 코드를 사람이 처음부터 다시 읽고 확인한 날과 결과(자동 점검과 별개). 다시 점검하면 날짜를 바꾼다.
+REVIEW = {
+    "hedge": ("2026-12-20", "63일 실현 변동성 선이 하루 늦게 찍히던 것 고침"),
+    "credit": ("2026-12-20", "계산할 스프레드가 없을 때 알아보기 어려운 오류 대신 이유를 남기게 고침"),
+    "policy": ("2026-12-20", "마지막 날 목표 범위가 빠지면 연준 범위가 비어 보이던 것 고침"),
+    "money": ("2026-12-20", "통안 91일·1년 예비 코드가 서로 바뀌어 있던 것 고침(화면 값 영향 없음)"),
+    "ktb-curve": ("2026-12-20", "회사채 등급 항목 기록 추가, 계산 이상 없음"),
+    "kr-macro": ("2026-12-20", "주택가격·소득 통계표 찾기 추가, 계산 이상 없음"),
+    "regime": ("2026-12-20", "이상 없음"),
+    "ktb-rv": ("2026-12-20", "이상 없음"),
+    "ust-rv": ("2026-12-20", "국고채 상대가치와 같은 계산 코드, 이상 없음"),
+    "ktb-scenario": ("2026-12-20", "이상 없음"),
+    "alloc": ("2026-12-20", "이상 없음"),
+    "greeks": ("2026-12-20", "이상 없음"),
+    "fx": ("2026-12-20", "이상 없음"),
+    "kr-equity": ("2026-12-20", "이상 없음"),
+    "us-rates": ("2026-12-20", "이상 없음(하이일드·투자등급 스프레드는 원자료 비어 있음)"),
+    "signals": ("2026-12-20", "조건 32개 값이 실제 결과에서 읽히는지 확인, 이상 없음"),
+    "cross-asset": ("2026-12-20", "주요 계산(위험 온도)만 확인, 이상 없음"),
+    "us-liquidity": ("2026-12-20", "주요 계산(정책금리 범위 위치)만 확인, 이상 없음"),
+    "bank-rates": ("2026-12-20", "주요 계산(예대금리차 백분위)만 확인, 이상 없음"),
+}
+
+
 def status(prev: dict, tool: str, ok: bool, summary: dict | None, now: datetime, secs: float, err: str | None) -> dict:
     """status.json의 한 항목. 실패한 실행은 이전 성공 시각과 기준일을 그대로 둔다."""
     p = dict(prev or {})
     stamp = now.strftime("%Y-%m-%d %H:%M")
     p.update({"title": TITLES.get(tool, tool), "last_try": stamp, "ok": ok, "secs": round(secs, 1)})
+    rv = REVIEW.get(tool)
+    p["review"] = {"date": rv[0], "note": rv[1]} if rv else None
     if ok:
         p["last_ok"] = stamp
         p["err"] = None
