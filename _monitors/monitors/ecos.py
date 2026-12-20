@@ -68,7 +68,7 @@ def _page(kind: str, tail: str, total_key: str) -> list[dict]:
 
 
 # 이름으로 못 찾을 때 쓰는 예비 코드(ECOS 817Y002에서 알려진 값). 실행 로그에 어느 쪽을 썼는지 남긴다.
-FALLBACK = {"call": "010101000", "cd91": "010502000", "msb91": "010400001", "ktb1": "010190000", "ktb2": "010195000",
+FALLBACK = {"call": "010101000", "cd91": "010502000", "msb91": "010400000", "ktb1": "010190000", "ktb2": "010195000",
             "ktb3": "010200000", "ktb5": "010200001", "ktb10": "010210000", "ktb20": "010220000", "ktb30": "010230000",
             "ktb50": "010240000", "aa3": "010300000", "bbb3": "010320000"}
 
@@ -111,6 +111,38 @@ def now_kst() -> datetime:
 def key_stats() -> list[dict]:
     """한국은행 100대 통계지표(최신값). 행마다 CLASS_NAME, KEYSTAT_NAME, DATA_VALUE, CYCLE, UNIT_NAME."""
     return _page("KeyStatisticList", "", "list_total_count")
+
+
+def table_scan(scan: dict, pat: str, max_calls: int = 40) -> dict:
+    """통계표 목록(StatisticTableList)을 훑어 이름이 pat에 맞고 조회 가능한 표를 모은다.
+    sample 키는 10행씩만 주므로 실행마다 max_calls번까지만 받고 scan["next"]에 이어 받을 위치를 남긴다.
+    scan: {"next": 다음 시작 행, "total": 전체 수, "found": [[코드, 이름, 주기], ...], "done": 끝났는지}"""
+    step = 10 if key() == "sample" else 1000
+    scan = {"next": 1, "total": None, "found": [], "done": False, **(scan or {})}
+    if scan["done"]:
+        return scan
+    seen = {f[0] for f in scan["found"]}
+    for _ in range(max_calls):
+        a = scan["next"]
+        if scan["total"] is not None and a > scan["total"]:
+            scan["done"] = True
+            break
+        d = _get(f"{BASE}/StatisticTableList/{key()}/json/kr/{a}/{a + step - 1}/")
+        body = d.get("StatisticTableList") or {}
+        scan["total"] = int(body.get("list_total_count", 0))
+        for r in body.get("row", []):
+            nm = (r.get("STAT_NAME") or "").strip()
+            if r.get("SRCH_YN") == "Y" and re.search(pat, nm) and r.get("STAT_CODE") not in seen:
+                scan["found"].append([r.get("STAT_CODE"), nm, r.get("CYCLE")])
+                seen.add(r.get("STAT_CODE"))
+        scan["next"] = a + step
+        if not body.get("row"):
+            scan["done"] = True
+            break
+        time.sleep(0.15)
+    if scan["total"] is not None and scan["next"] > scan["total"]:
+        scan["done"] = True
+    return scan
 
 
 def items(stat: str) -> list[dict]:

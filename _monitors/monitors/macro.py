@@ -18,6 +18,10 @@ CORE = [
 ]
 
 
+# 찾을 통계표 이름: 주택가격(매매·전세·KB), 가계 소득·처분가능소득, 가계부채 비율
+TABLE_PAT = r"주택.*가격|주택가격|아파트.*가격|가계.*소득|처분가능소득|가계.*부채|가계신용"
+
+
 def _norm_cycle(c: str) -> str:
     c = str(c).strip()
     if re.fullmatch(r"\d{8}", c):
@@ -63,6 +67,13 @@ def fetch(state: dict, today: str) -> list[str]:
             log.append(f"{key} {stat}/{code}: {len(pts)}행")
         except RuntimeError as e:
             log.append(f"{key} 실패: {e}")
+    # 금융안정 지표용: 주택가격·가계소득 통계표가 ECOS에 어떤 코드로 있는지 찾아 둔다(한 번 다 훑으면 멈춤)
+    try:
+        scan = ecos.table_scan(state.get("table_scan") or {}, TABLE_PAT)
+        state["table_scan"] = scan
+        log.append(f"통계표 찾기 {min(scan['next'] - 1, scan['total'] or 0)}/{scan['total']}행, 맞는 표 {len(scan['found'])}개" + (" (끝)" if scan["done"] else ""))
+    except RuntimeError as e:
+        log.append(f"통계표 찾기 실패: {e}")
     return log
 
 
