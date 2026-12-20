@@ -1,6 +1,6 @@
 """공식 공개 출처: 한국은행 ECOS(국내 지수·환율), 미 재무부(국채 금리), 뉴욕 연준(SOFR·EFFR),
 세인트루이스 연준 FRED(미국 지수·유가·VIX·비트코인·신용 스프레드·달러지수).
-FRED가 응답하지 않으면 지수는 Cboe·닛케이, VIX는 Cboe, 비트코인은 Coinbase의 공개 자료로 대신 받는다.
+FRED가 응답하지 않으면 닛케이225는 닛케이, VIX는 Cboe, 비트코인은 Coinbase의 공개 자료로 대신 받는다.
 
 FRED 그래프 CSV는 GitHub Actions 러너에서 응답하지 않을 때가 있다. 한 번 시간이 초과되면
 그 실행에서는 FRED를 다시 부르지 않는다. FRED_KEY 환경변수(무료 공식 API 키)가 있으면 공식 API를 쓴다."""
@@ -31,13 +31,12 @@ SRC = {
 # (Stooq 일별 CSV는 2026-12-18 실행에서 모든 종목이 빈 응답이라 뺐다)
 CBOE = "https://cdn.cboe.com/api/global/us_indices/daily_prices/{sym}_History.csv"
 COINBASE = "https://api.exchange.coinbase.com/products/{sym}/candles?granularity=86400&start={s}&end={e}"
-# cboeidx: Cboe 지연 시세 차트의 일별 이력(JSON, S&P 500 지수. 나스닥은 화면이 종합지수라 대신하지 않는다), nikkei: 닛케이 공식 일별 CSV(닛케이225)
+# nikkei: 닛케이 공식 일별 CSV(닛케이225). cboeidx(Cboe 지연 시세 차트 JSON)는 2026-12-20 실행에서 Actions 러너에 403을 돌려줘 S&P 500 대체 출처에서 뺐다(파서는 남겨 둔다)
 CBOE_IDX = "https://cdn.cboe.com/api/global/delayed_quotes/charts/historical/_{sym}.json"
 NIKKEI = "https://indexes.nikkei.co.jp/nkave/historical/nikkei_stock_average_daily_jp.csv"
 ALT = {
     "vix": [("cboe", "VIX")],
     "btc": [("coinbase", "BTC-USD")],
-    "spx": [("cboeidx", "SPX")],
     "nky": [("nikkei", "N225")],
 }
 SRC_NAME = {"cboe": "Cboe", "coinbase": "Coinbase", "cboeidx": "Cboe", "nikkei": "닛케이"}

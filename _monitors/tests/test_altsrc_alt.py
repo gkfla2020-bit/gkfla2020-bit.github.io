@@ -109,9 +109,11 @@ def test_parse_nikkei_shift_jis():
     assert altsrc.parse_nikkei(txt.encode("cp932")) == {"2026-12-17": 50123.45, "2026-12-18": 50200.1}
 
 
-def test_spx_falls_back_to_cboe(monkeypatch):
+def test_nky_falls_back_to_nikkei(monkeypatch):
     monkeypatch.setattr(altsrc, "fred", _fred_down)
     monkeypatch.setattr(altsrc, "_down", set())
-    monkeypatch.setattr(altsrc.http, "get_json", lambda url, **kw: {"data": [{"date": "2026-12-18", "close": 6810.5}]} if "_SPX.json" in url else None)
-    got, tag = altsrc.history("spx", "2026-12-15", date(2026, 12, 18))
-    assert got == {"2026-12-18": 6810.5} and tag == "Cboe SPX"
+    csvb = "データ日付,終値\r\n2026/12/18,50200.1\r\n".encode("cp932")
+    monkeypatch.setattr(altsrc.http, "get", lambda url, **kw: csvb if "nikkei" in url else b"")
+    got, tag = altsrc.history("nky", "2026-12-15", date(2026, 12, 18))
+    assert got == {"2026-12-18": 50200.1} and tag == "닛케이 N225"
+    assert "spx" not in altsrc.ALT  # Cboe 차트 JSON은 러너에 403이라 쓰지 않는다
