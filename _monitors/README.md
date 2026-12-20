@@ -1,6 +1,6 @@
 # 마켓 모니터 (/lab/)
 
-블로그의 [/lab/](https://gkfla2020-bit.github.io/lab/) 페이지를 만드는 코드입니다. GitHub Actions(`.github/workflows/market-monitors.yml`)가 영업일 하루 세 번(한국 시간 07:40·09:40·12:40) 공개 데이터를 받아 다시 계산하고, 결과를 `lab/`과 `_monitors/state/`에 커밋합니다.
+블로그의 [/lab/](https://gkfla2020-bit.github.io/lab/) 페이지를 만드는 코드입니다. GitHub Actions(`.github/workflows/market-monitors.yml`)가 영업일 하루 다섯 번(한국 시간 07:40·09:40·12:40) 공개 데이터를 받아 다시 계산하고, 결과를 `lab/`과 `_monitors/state/`에 커밋합니다.
 
 | 페이지 | 데이터 | 계산 |
 |---|---|---|
