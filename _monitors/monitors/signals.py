@@ -5,6 +5,7 @@ from __future__ import annotations
 import json, os
 
 from . import paths
+from .out import write_json, write_state
 STATE = paths.state("signals.json")
 DOCS = paths.docs("signals")
 LEVELS = {"alert": 3, "watch": 2, "info": 1}
@@ -136,11 +137,8 @@ def build(state: dict, generated: str, today: str) -> dict:
 
 
 def write(state: dict, out: dict):
-    os.makedirs(os.path.join(DOCS, "data"), exist_ok=True)
-    os.makedirs(os.path.dirname(STATE), exist_ok=True)
-    json.dump(state, open(STATE, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    json.dump(out, open(os.path.join(DOCS, "data", "latest.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    json.dump(out["summary"], open(os.path.join(DOCS, "summary.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    write_state(STATE, state, ensure_ascii=False)
+    write_json(DOCS, out, 10)
 
 
 def run(fixture: str | None = None) -> dict:

@@ -8,6 +8,7 @@ import numpy as np
 from monitors import altsrc, http, curve as model
 
 from . import paths
+from .out import write_json, write_state
 STATE = paths.state("usrates.json")
 DOCS = paths.docs("us-rates")
 
@@ -182,11 +183,8 @@ def build(state: dict, generated: str) -> dict:
 
 
 def write(state: dict, out: dict):
-    os.makedirs(os.path.join(DOCS, "data"), exist_ok=True)
-    os.makedirs(os.path.dirname(STATE), exist_ok=True)
-    json.dump(state, open(STATE, "w", encoding="utf-8"), sort_keys=True, separators=(",", ":"))
-    json.dump(out, open(os.path.join(DOCS, "data", "latest.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    json.dump(out["summary"], open(os.path.join(DOCS, "summary.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, allow_nan=False)
+    write_state(STATE, state, sort_keys=True)
+    write_json(DOCS, out, 10)
     ks = [s[0] for s in SERIES]
     with open(os.path.join(DOCS, "data", "history.csv"), "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f); w.writerow(["date"] + [f"{NAME[k]} ({s or '계산'})" for k, s, *_ in SERIES])

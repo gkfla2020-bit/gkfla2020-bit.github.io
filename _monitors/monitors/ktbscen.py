@@ -5,6 +5,7 @@ from __future__ import annotations
 import json, os
 import numpy as np
 from . import paths, curve, ecos
+from .out import clean, write_json
 
 SRC = paths.state("ktb.json")
 DOCS = paths.docs("ktb-scenario")
@@ -59,20 +60,11 @@ def build(state: dict, generated: str) -> dict:
 
 
 def _clean(o):
-    if isinstance(o, float):
-        return None if not np.isfinite(o) else round(o, 5)
-    if isinstance(o, dict):
-        return {k: _clean(v) for k, v in o.items()}
-    if isinstance(o, (list, tuple)):
-        return [_clean(v) for v in o]
-    return o
+    return clean(o, 5)
 
 
 def write(out: dict):
-    os.makedirs(os.path.join(DOCS, "data"), exist_ok=True)
-    out = _clean(out)
-    json.dump(out, open(os.path.join(DOCS, "data", "latest.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    json.dump(out["summary"], open(os.path.join(DOCS, "summary.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, allow_nan=False)
+    write_json(DOCS, out, 5)
 
 
 def run(fixture: str | None = None) -> dict:

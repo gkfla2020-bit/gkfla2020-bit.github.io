@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from monitors import altsrc, http, yahoo
 
 from . import paths
+from .out import clean, write_json, write_state
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE = paths.state("xasset.json")
 KTB_STATE = paths.state("ktb.json")
@@ -301,21 +302,12 @@ def build(data: dict, generated: str) -> dict:
 
 
 def _clean(o):
-    if isinstance(o, float):
-        return None if not np.isfinite(o) else round(o, 6)
-    if isinstance(o, dict):
-        return {k: _clean(v) for k, v in o.items()}
-    if isinstance(o, (list, tuple)):
-        return [_clean(v) for v in o]
-    return o
+    return clean(o, 6)
 
 
 def write(data: dict, out: dict):
-    os.makedirs(os.path.join(DOCS, "data"), exist_ok=True)
-    os.makedirs(os.path.dirname(STATE), exist_ok=True)
-    json.dump(data, open(STATE, "w", encoding="utf-8"), separators=(",", ":"), sort_keys=True)
-    json.dump(_clean(out), open(os.path.join(DOCS, "data", "latest.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    json.dump(_clean(out["summary"]), open(os.path.join(DOCS, "summary.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, allow_nan=False)
+    write_state(STATE, data, sort_keys=True)
+    write_json(DOCS, out, 6)
 
 
 def run(fixture: str | None = None) -> dict:

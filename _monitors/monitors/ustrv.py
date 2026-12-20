@@ -3,6 +3,7 @@
 from __future__ import annotations
 import json, os
 from . import paths, ktbrv
+from .out import write_json
 from .usrates import TENOR as UST_TENOR
 
 SRC = paths.state("usrates.json")
@@ -22,10 +23,7 @@ def build(state: dict, generated: str) -> dict:
 
 
 def write(out: dict):
-    os.makedirs(os.path.join(DOCS, "data"), exist_ok=True)
-    out = ktbrv._clean(out)
-    json.dump(out, open(os.path.join(DOCS, "data", "latest.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    json.dump(out["summary"], open(os.path.join(DOCS, "summary.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, allow_nan=False)
+    write_json(DOCS, out, 4)
 
 
 def run(fixture: str | None = None) -> dict:

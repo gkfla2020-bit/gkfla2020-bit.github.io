@@ -7,6 +7,7 @@ import numpy as np
 from monitors import altsrc
 
 from . import paths
+from .out import clean, write_json, write_state
 STATE = paths.state("fx.json")
 KTB_STATE = paths.state("ktb.json")
 US_STATE = paths.state("usrates.json")
@@ -192,22 +193,12 @@ def build(state: dict, generated: str) -> dict:
 
 
 def _clean(o):
-    if isinstance(o, float):
-        return None if not np.isfinite(o) else round(o, 4)
-    if isinstance(o, dict):
-        return {k: _clean(v) for k, v in o.items()}
-    if isinstance(o, (list, tuple)):
-        return [_clean(v) for v in o]
-    return o
+    return clean(o, 4)
 
 
 def write(state: dict, out: dict):
-    os.makedirs(os.path.join(DOCS, "data"), exist_ok=True)
-    os.makedirs(os.path.dirname(STATE), exist_ok=True)
-    json.dump({k: v for k, v in state.items() if not k.startswith("_")}, open(STATE, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    out = _clean(out)
-    json.dump(out, open(os.path.join(DOCS, "data", "latest.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    json.dump(out["summary"], open(os.path.join(DOCS, "summary.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, allow_nan=False)
+    write_state(STATE, {k: v for k, v in state.items() if not k.startswith("_")}, ensure_ascii=False)
+    write_json(DOCS, out, 4)
     dates = sorted(set().union(*[state["hist"][k].keys() for k in state["hist"]]))
     with open(os.path.join(DOCS, "data", "history.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f); keys = [p[0] for p in PAIRS]

@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from monitors import ecos, curve as model
 
 from . import paths
+from .out import write_json, write_state
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE = paths.state("ktb.json")
 DOCS = paths.docs("ktb-curve")
@@ -97,14 +98,8 @@ def build(state: dict, generated: str) -> dict:
 
 
 def write(state: dict, out: dict):
-    os.makedirs(os.path.join(DOCS, "data"), exist_ok=True)
-    os.makedirs(os.path.dirname(STATE), exist_ok=True)
-    with open(STATE, "w", encoding="utf-8") as f:
-        json.dump(state, f, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    with open(os.path.join(DOCS, "data", "latest.json"), "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    with open(os.path.join(DOCS, "summary.json"), "w", encoding="utf-8") as f:
-        json.dump(out["summary"], f, ensure_ascii=False, indent=1)
+    write_state(STATE, state, ensure_ascii=False, sort_keys=True)
+    write_json(DOCS, out, 10)
     keys = list(ecos.TENOR)
     with open(os.path.join(DOCS, "data", "history.csv"), "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f); w.writerow(["date"] + [ecos.LABEL[k] for k in keys])
