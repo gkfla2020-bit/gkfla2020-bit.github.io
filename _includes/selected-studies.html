@@ -1,0 +1,20 @@
+<section class="papers" id="research" aria-labelledby="research-heading">
+  <div class="section-head"><h2 id="research-heading">대표 연구</h2>{% if include.show_index %}<div class="source-links"><a href="{{ '/research/' | relative_url }}">전체 연구</a></div>{% endif %}</div>
+  <div class="paper-columns">
+    {% for study in site.data.selected_research %}
+    <article class="paper-entry{% if study.figure %} paper-wide{% endif %}" aria-labelledby="paper-title-{{ forloop.index }}">
+      <div class="paper-copy">
+        <h3 id="paper-title-{{ forloop.index }}">{{ study.title | escape }}</h3>
+        <p class="paper-meta">{{ study.sample | escape }} <span aria-hidden="true">·</span> <a class="source" href="{{ study.url | relative_url }}" aria-label="{{ study.title | escape }} 원문 읽기">원문 읽기</a></p>
+        <p class="paper-abstract"><strong>초록</strong> {{ study.abstract | escape }}</p>
+      </div>
+      {% if study.figure %}<figure class="paper-figure"><img src="{{ study.figure.src | relative_url }}" alt="{{ study.figure.alt | escape }}" width="{{ study.figure.width }}" height="{{ study.figure.height }}" loading="lazy"><figcaption>{{ study.figure.caption | escape }}</figcaption></figure>{% endif %}
+      <details class="paper-evidence"><summary>{{ study.table_label | escape }}</summary>
+        <div class="table-scroll paper-table" role="region" aria-label="{{ study.table_region | escape }}" tabindex="0">
+          {% assign proof = study.key | prepend: 'papers/' | append: '.html' %}{% include {{ proof }} %}
+        </div>
+      </details>
+    </article>
+    {% endfor %}
+  </div>
+</section>

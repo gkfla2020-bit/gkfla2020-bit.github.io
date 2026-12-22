@@ -96,25 +96,13 @@ description: "Wu, Tuan-Mu & Yen (2025)의 암호화폐 로또 효과를 9,378개
         <div class="fig-caption">그림 1. 논문 Figure 1 재현 — 시총 $5M 이상·상위 1,000개 캡 기준 유니버스. 원논문과 동일한 S자 성장 후 2021년 말 1,000개 상한 도달.</div>
     </div>
 
-    <h2 class="section-header">2. 메인 결과: VW는 재현, EW는 미재현</h2>
+    <h2 id="replication-results" class="section-header">2. 메인 결과: VW는 재현, EW는 미재현</h2>
 
     <p class="body-text">월간 재현의 핵심 수치다. 원논문 Table 2와 나란히 놓으면:</p>
 
-    <table class="data-table">
-        <tr><th>High − Low</th><th>원논문 (2016–2022)</th><th>재현: 전체 (2018–2025)</th><th>재현: 겹침 구간 (2018.2–2022.4)</th></tr>
-        <tr>
-            <td>동일가중 (EW)</td>
-            <td class="neg">-0.0638*** <span class="tstat">(-3.41)</span></td>
-            <td>-0.0190 <span class="tstat">(-0.95)</span></td>
-            <td>-0.0026 <span class="tstat">(-0.09)</span></td>
-        </tr>
-        <tr>
-            <td>가치가중 (VW)</td>
-            <td class="neg">-0.0296** <span class="tstat">(-2.02)</span></td>
-            <td class="neg">-0.0478** <span class="tstat">(-2.22)</span></td>
-            <td class="neg">-0.0528 <span class="tstat">(-1.52)</span></td>
-        </tr>
-    </table>
+    <div class="evidence-table" role="region" aria-label="원 논문과 재현 결과 비교표" tabindex="0">
+{% include papers/replication-results.html %}
+</div>
 
     <div class="fig">
         <img src="/assets/lottery-effect/A2_table2_comparison.png" alt="논문 vs 재현 분위별 수익률">

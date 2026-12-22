@@ -1,29 +1,14 @@
-<script>
-(function(){
-  var currentPath = window.location.pathname.replace(/\/$/,'') + '/';
-  fetch('/data/posts.json').then(function(r){return r.json()}).then(function(posts){
-    posts.sort(function(a,b){return b.date.localeCompare(a.date)});
-    var research = posts.filter(function(p){return p.category==='research'});
-    var guides = posts.filter(function(p){return p.category==='guide'});
-    var recent = posts.slice(0,7);
-
-    function getHref(p){return p.url||('/'+p.category+'/'+p.slug+'/');}
-
-    function fillList(id, items){
-      var el = document.getElementById(id);
-      if(!el || !items.length) return;
-      el.innerHTML = '';
-      items.forEach(function(p){
-        var href = getHref(p);
-        var cls = currentPath===href?' class="active"':'';
-        var title = p.shortTitle.length>30 ? p.shortTitle.substring(0,27)+'...' : p.shortTitle;
-        el.innerHTML += '<li><a href="'+href+'"'+cls+'>'+title+'</a></li>';
-      });
-    }
-
-    fillList('nav-research-list', research);
-    fillList('nav-guide-list', guides);
-    fillList('nav-recent-list', recent);
-  }).catch(function(e){console.log('posts.json load error:',e)});
-})();
-</script>
+{% if page.layout == 'portfolio-home' %}
+<li><a href="#sheet">ELS 평가표</a></li>
+<li><a href="#research">대표 연구</a></li>
+<li><a href="#projects">프로젝트</a></li>
+{% elsif page.layout == 'research-index' %}
+<li><a href="{{ '/portfolio/' | relative_url }}#sheet">ELS 평가표</a></li>
+<li><a href="#research">대표 연구</a></li>
+<li><a href="{{ '/portfolio/' | relative_url }}#projects">프로젝트</a></li>
+{% else %}
+<li><a href="{{ '/portfolio/' | relative_url }}">포트폴리오</a></li>
+<li><a href="{{ '/research/' | relative_url }}">연구 목록</a></li>
+<li><a href="{{ '/portfolio/projects/' | relative_url }}"{% if page.url == '/portfolio/projects/' %} class="active" aria-current="page"{% endif %}>프로젝트</a></li>
+{% endif %}
+<li><a href="{{ '/cv/' | relative_url }}"{% if page.url == '/cv/' %} class="active" aria-current="page"{% endif %}>이력서</a></li>
