@@ -10,13 +10,13 @@ title: "MOVE-Vasicek Model"
     {% include theme-init.html %}
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>바시첵/블랙숄즈 합성 모델 평가보고서 | Ha Rim Jung</title>
-    <meta name="description" content="미국 국채 금리 191개월에서 MOVE를 넣자 AIC는 13.53 낮아졌지만 RMSE 감소는 약 0.54%였다. 표본 내 적합도와 예측력을 구별한다.">
+    <meta name="description" content="MOVE 지수를 상태변수로 활용한 확장 Vasicek 모델의 실증 분석. 우도비 검정 결과 LR=17.52로 통계적 유의성 확인.">
     <link rel="canonical" href="https://gkfla2020-bit.github.io/research/move-vasicek-kr/">
     
     <!-- Open Graph / 카톡·메신저 미리보기 -->
     <meta property="og:type" content="article">
     <meta property="og:title" content="MOVE-Vasicek 모델 평가보고서">
-    <meta property="og:description" content="미국 국채 금리 191개월에서 MOVE를 넣자 AIC는 13.53 낮아졌지만 RMSE 감소는 약 0.54%였다. 표본 내 적합도와 예측력을 구별한다.">
+    <meta property="og:description" content="MOVE 지수를 상태변수로 활용한 확장 Vasicek 모델의 실증 분석. 우도비 검정 결과 LR=17.52로 통계적 유의성 확인.">
     <meta property="og:url" content="https://gkfla2020-bit.github.io/research/move-vasicek-kr/">
     <meta property="og:image" content="https://gkfla2020-bit.github.io/assets/og-card.png">
     <meta property="og:image:secure_url" content="https://gkfla2020-bit.github.io/assets/og-card.png">
@@ -177,11 +177,13 @@ title: "MOVE-Vasicek Model"
     </div>
     
     <h1 class="headline">바시첵/블랙숄즈 합성 모델 평가보고서</h1>
-    <p class="deck">채권시장이 불안한 달을 구별해 주면, 금리 오차는 얼마나 줄까?</p>
+    <p class="deck">State-Dependent Interest Rate Dynamics:<br>MOVE 지수를 상태변수로 활용한 확장 Vasicek 모델의 실증 분석</p>
     
     <div class="abstract">
-        <div class="abstract-title">요약</div>
-        <p class="body-text">미국 10년물 국채 금리 191개월을 놓고 모형 두 개를 비교했다. 하나는 금리가 돌아갈 수준과 흔들리는 폭을 고정한다. 다른 하나는 채권 옵션 가격에서 읽은 변동성 지수(MOVE)에 따라 둘 다 바뀌게 한다. 두 번째 모형에서 AIC는 −474.40에서 −487.93으로 낮아졌다. 그런데 금리 오차(RMSE)는 0.002988에서 0.002972로 거의 그대로였다. 유난히 흔들린 달에 넓은 오차 폭을 허용하는 것과 다음 달 금리 수준을 더 가깝게 맞히는 것은 다른 일이다.</p>
+        <div class="abstract-title">Abstract</div>
+        <p class="body-text" style="margin-bottom:0;">
+        미국 10년물 국채 금리 191개월을 놓고 모형 두 개를 비교했다. 하나는 금리가 돌아갈 수준과 흔들리는 폭을 고정한다. 다른 하나는 채권 옵션 가격에서 읽은 변동성 지수(MOVE)에 따라 둘 다 바뀌게 한다. 두 번째 모형에서 AIC는 −474.40에서 −487.93으로 낮아졌다. 그런데 금리 오차(RMSE)는 0.002988에서 0.002972로 거의 그대로였다. 유난히 흔들린 달에 넓은 오차 폭을 허용하는 것과 다음 달 금리 수준을 더 가깝게 맞히는 것은 다른 일이다.
+        </p>
     </div>
     
     <div class="key-stats">
@@ -216,6 +218,11 @@ title: "MOVE-Vasicek Model"
     </div>
     
     <p class="body-text">여기서 추정하는 대상은 옵션 가격이 아니라 금리다. 바시첵 식은 금리가 목표 수준에서 멀어질수록 되돌아가는 힘이 커지게 한다. 기본형에서는 그 목표와 변동성이 고정돼 있다. 채권 옵션 가격에 들어 있는 불확실성을 MOVE로 읽어 두 항을 달라지게 한 것이 확장 모형이다.</p>
+
+    <p class="body-text">옵션 가격은 채권시장이 예상하는 흔들림의 크기를 읽을 수 있는 자료다. MOVE가 높다는 것만으로 금리가 오를지 내릴지 정해지지는 않는다.</p>
+
+    <p class="body-text">그래서 확장식에서는 두 효과를 갈라 놓았다. 금리가 되돌아가는 목표 수준 θ와 그 주변에서 흔들리는 폭 σ가 각각 MOVE에 따라 달라진다.</p>
+    
     <div class="subsection">1.2 본 연구의 합성 모델: 블랙숄즈 내재변동성의 활용</div>
     
     <div class="callout">
@@ -272,13 +279,14 @@ title: "MOVE-Vasicek Model"
     
     <p class="body-text">기본 모형의 평균회귀 계수는 연 0.7208이다. 금리와 균형 수준 사이의 거리가 절반으로 줄어드는 시간은 ln(2)/0.7208, 약 0.96년이다. 조건이 그대로라면 1년 뒤 남는 거리는 처음의 약 49%다.</p>
 
-    <p class="body-text">추정 결과에서 θ₁ > 0이 관찰되는 것은 위험 프리미엄 가설과 정합적인 패턴으로 해석될 수 있다. 시장 불확실성이 증가할 때 투자자들이 더 높은 위험 프리미엄을 요구하게 되고, 이는 균형금리 수준의 상승으로 나타날 수 있다는 논리와 일관된다. 또한 σ₁ > 0이 관찰되는 것은 변동성 전이 가설을 뒷받침하는 것으로 보인다.</p>
+    <p class="body-text">모형식에 MOVE 80과 160을 차례로 넣어 보자. 금리가 돌아갈 수준의 차이는 0.001204 × ln(160/80), 약 8.35bp다(1bp = 0.01%포인트). 다음 달 금리가 곧장 8.35bp 오른다는 뜻은 아니다. 회귀의 목표 지점이 그만큼 옮겨갔다는 계산이다. 80과 160은 식을 설명하기 위해 고른 값이다.</p>
 
     <h2 class="section-header">III. 표본 기간 분석 (2010-2025)</h2>
     
-    <div class="callout" id="timeSeriesChart">
-        <div class="callout-header">MOVE가 80에서 160이 된다면</div>
-        <p>모형식에 MOVE 80과 160을 차례로 넣어 보자. 금리가 돌아갈 수준의 차이는 0.001204 × ln(160/80), 약 8.35bp다(1bp = 0.01%포인트). 다음 달 금리가 곧장 8.35bp 오른다는 뜻은 아니다. 회귀의 목표 지점이 그만큼 옮겨갔다는 계산이다. 80과 160은 식을 설명하기 위해 고른 값이다.</p>
+    <div class="chart-section">
+        <div class="chart-title">US 10Y Treasury Rate and MOVE Index</div>
+        <div class="chart-subtitle">설명용 모의 데이터 — 실제 시계열이 아님 (표본 기간 2010-02 ~ 2025-12, 월간)</div>
+        <div id="timeSeriesChart" class="chart-container"></div>
     </div>
     
     <table class="data-table">
@@ -287,12 +295,12 @@ title: "MOVE-Vasicek Model"
         <tr><td>2013</td><td>Taper Tantrum</td><td>급등</td><td>급등 (100bp+)</td></tr>
         <tr><td>2015-2016</td><td>중국 위안화, Fed 인상</td><td>상승</td><td>완만한 상승</td></tr>
         <tr><td>2018</td><td>미중 무역전쟁</td><td>급등</td><td>정점 후 하락</td></tr>
-        <tr><td>2020</td><td>COVID-19</td><td>급등</td><td>급락 후 저점</td></tr>
+        <tr><td>2020</td><td>COVID-19</td><td>역대 최고</td><td>급락 후 저점</td></tr>
         <tr><td>2022-2023</td><td>인플레이션, 급격한 인상</td><td>고수준 유지</td><td>급등</td></tr>
         <tr><td>2024-2025</td><td>금리 정점, 완화 기대</td><td>하락 추세</td><td>고점 유지</td></tr>
     </table>
     
-    <p class="body-text">2010-2012년 유럽 재정위기 기간에는 MOVE 지수가 상당한 변동성을 보이며 상승하는 패턴이 관찰되었다. 2013년 테이퍼 탠트럼은 MOVE-금리 관계에서 특별히 주목할 만한 사례로 여겨진다. 버냉키 연준 의장의 양적완화 축소 시사 발언 이후 MOVE 지수는 급격히 상승하였고, 동시에 장기 국채 금리 역시 단기간에 크게 오르는 현상이 관찰되었다.</p>
+    <p class="body-text">위 시계열 그림은 기간을 설명하는 모의 데이터다. 특정 달의 금리나 MOVE 실측값을 이 선에서 읽어서는 안 된다. 모형을 비교할 때 근거가 되는 숫자는 다음 절의 적합도 표에 있다.</p>
 
     <p class="body-text">2018년 미중 무역전쟁과 2020년 코로나19 팬데믹 시기는 MOVE-금리 관계에서 극단적인 패턴을 보인 대표적인 사례로 분석된다. 특히 팬데믹 초기에는 안전자산으로 여겨지던 미국 국채마저 매도 압력을 받으면서 MOVE 상승과 금리 급등이 동시에 나타나는 이례적인 현상이 관찰되었다.</p>
 
@@ -323,7 +331,11 @@ title: "MOVE-Vasicek Model"
         <div class="chart-subtitle">χ² 분포 (자유도 2)</div>
         <div id="lrTestChart" class="chart-container" style="height:320px;"></div>
     </div>
+    
     <p class="body-text">로그우도 248.96과 240.20의 차이를 두 배 하면 17.52다. 추가한 계수 두 개가 함께 0이라는 가설의 5% 임계값(5.99)을 넘는다. 어느 계수 하나가 개선을 만들었는지, 새 모형이 맞을 확률이 95%인지는 이 검정으로 알 수 없다. 실제로 표의 RMSE를 나눠 보면 기본 모형보다 줄어든 폭은 약 0.54%다.</p>
+
+    <p class="body-text">금리 오차와 우도는 서로 다른 질문에 답한다. 오차가 컸던 달에 모형이 더 넓은 변동 범위를 배정하면, 금리의 중심을 거의 바꾸지 않고도 우도가 높아질 수 있다. 표의 AIC와 RMSE는 그 가능성과 양립한다.</p>
+    
     <div class="subsection">4.3 Granger 인과검정</div>
     
     <table class="data-table">
@@ -376,8 +388,11 @@ title: "MOVE-Vasicek Model"
     </div>
 
     <div class="conclusion-box">
-        <h2 class="section-header">VI. 이 숫자를 어디까지 쓸 수 있나</h2>
+        <h2 class="section-header">VI. 결론 및 한계</h2>
+        <p class="body-text">191개월을 맞춘 결과, 옵션시장의 불안 정도를 식에 넣은 모형의 AIC가 13.53 낮았다. 한편 RMSE는 0.002988에서 0.002972로 줄었다. 시장 상태를 구별할 근거와 금리 수준을 더 정확히 예측할 근거의 크기는 같지 않다.</p>
+
         <p class="body-text">이번 표에서 MOVE를 넣을 이유는 시장이 얼마나 흔들리는지 기술하는 데 있다. Granger 검정에서 과거 MOVE가 금리에 앞서는 방향은 p=0.0348, 반대 방향은 p=0.4614였다. 물가 발표 하나에 두 가격이 함께 반응해도 이런 결과가 나올 수 있다. 원인을 구분한 검정은 아니다.</p>
+
         <p class="body-text">예측 모형으로 고르려면 한 달씩 시점을 옮겨 가며 그날까지 나온 자료만으로 두 모형을 다시 맞춰야 한다. 그런 다음 처음 보는 다음 달의 오차를 비교한다. 지금 적합도 표에는 그 성적이 없다.</p>
     </div>
     
@@ -385,7 +400,7 @@ title: "MOVE-Vasicek Model"
     
     <div class="ref-list">
         <div class="ref-item">Black, F., & Scholes, M. (1973). The pricing of options and corporate liabilities. Journal of Political Economy, 81(3), 637-654.</div>
-        <div class="ref-item">Vasicek, O. (1977). <a href="https://doi.org/10.1016/0304-405X(77)90016-2">An equilibrium characterization of the term structure</a>. Journal of Financial Economics, 5(2), 177-188.</div>
+        <div class="ref-item">Vasicek, O. (1977). An equilibrium characterization of the term structure. Journal of Financial Economics, 5(2), 177-188.</div>
         <div class="ref-item">Cox, J. C., Ingersoll Jr, J. E., & Ross, S. A. (1985). A theory of the term structure of interest rates. Econometrica, 53(2), 385-407.</div>
         <div class="ref-item">Granger, C. W. (1969). Investigating causal relations by econometric models and cross-spectral methods. Econometrica, 37(3), 424-438.</div>
         <div class="ref-item">Hamilton, J. D. (1989). A new approach to the economic analysis of nonstationary time series and the business cycle. Econometrica, 57(2), 357-384.</div>
@@ -400,6 +415,52 @@ title: "MOVE-Vasicek Model"
 <script>
 const colors = { primary: '#0080c6', accent: '#c41200', green: '#00843d', gray: '#666' };
 const layout = { font: {family: 'Helvetica Neue'}, paper_bgcolor: 'white', plot_bgcolor: 'white', margin: {t:30,r:30,b:50,l:60} };
+
+// Time Series Chart
+const months = [];
+for(let y=2010; y<=2025; y++) {
+    for(let m=1; m<=12; m++) {
+        if(y===2010 && m<2) continue;
+        if(y===2025 && m>12) continue;
+        months.push(y + '-' + String(m).padStart(2,'0'));
+    }
+}
+const rates = months.map((m, i) => {
+    const year = parseInt(m.split('-')[0]);
+    if(year <= 2012) return 2.0 + Math.random()*0.5;
+    if(year === 2013) return 2.5 + i*0.01;
+    if(year <= 2016) return 2.0 + Math.random()*0.3;
+    if(year <= 2018) return 2.8 + Math.random()*0.4;
+    if(year === 2020) return 0.8 + Math.random()*0.3;
+    if(year <= 2022) return 1.5 + (i-120)*0.02;
+    return 4.0 + Math.random()*0.5;
+});
+const move = months.map((m, i) => {
+    const year = parseInt(m.split('-')[0]);
+    if(year === 2020) return 120 + Math.random()*30;
+    if(year >= 2022) return 100 + Math.random()*20;
+    return 70 + Math.random()*30;
+});
+
+Plotly.newPlot('timeSeriesChart', [{
+    x: months.filter((m,i) => i%6===0), y: rates.filter((r,i) => i%6===0),
+    name: 'US 10Y Rate (%)', type: 'scatter', mode: 'lines',
+    line: {color: colors.primary, width: 2}
+}, {
+    x: months.filter((m,i) => i%6===0), y: move.filter((m,i) => i%6===0).map(v => v/30),
+    name: 'MOVE (scaled)', type: 'scatter', mode: 'lines', yaxis: 'y2',
+    line: {color: colors.accent, width: 2}
+}], {...layout, 
+    xaxis: {title: '', tickangle: -45},
+    yaxis: {title: 'Rate (%)', side: 'left'},
+    yaxis2: {title: 'MOVE (scaled)', side: 'right', overlaying: 'y'},
+    legend: {orientation: 'h', y: 1.1},
+    annotations: [
+        {x: '2013-06', y: 3, text: 'Taper Tantrum', showarrow: true, arrowhead: 2, ax: 0, ay: -30, font: {size: 10}},
+        {x: '2020-03', y: 1, text: 'COVID-19', showarrow: true, arrowhead: 2, ax: 0, ay: -30, font: {size: 10}},
+        {x: '2022-06', y: 3.5, text: 'Inflation', showarrow: true, arrowhead: 2, ax: 0, ay: -30, font: {size: 10}}
+    ]
+}, {responsive: true});
 
 // Model Comparison Chart
 Plotly.newPlot('modelCompareChart', [{

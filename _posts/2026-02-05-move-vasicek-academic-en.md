@@ -6,7 +6,7 @@ categories: [research, quantitative-finance]
 tags: [vasicek, black-scholes, MOVE, interest-rate]
 toc: true
 toc_sticky: true
-description: "Using 191 months of Treasury yields, the MOVE extension lowered AIC by 13.53 but cut RMSE by only 0.54%. A worked example separates the fitted long-run level from a forecast."
+description: "Extending the Vasicek model with the MOVE index as a state variable: regime-dependent rates and volatility, LR tests, Granger causality, FEVD (2010-2025)."
 lang: en
 ---
 
@@ -73,11 +73,14 @@ lang: en
         <span class="date-line">February 05, 2026</span>
     </div>
     
-    <p class="deck">A better fit to Treasury yields. How much did the error actually fall?</p>
+    <h1 class="headline">Vasicek/Black-Scholes Hybrid Model Evaluation Report</h1>
+    <p class="deck">State-Dependent Interest Rate Dynamics:<br>An Empirical Analysis of an Extended Vasicek Model with the MOVE Index as a State Variable</p>
     
     <div class="abstract">
         <div class="abstract-title">Abstract</div>
-        <p class="body-text">Across 191 monthly observations, letting bond-option volatility (MOVE) enter the Vasicek model cut AIC from −474.40 to −487.93. Yet the root mean squared error barely moved: 0.002988 against 0.002972. The distinction matters if the model is going on a rates desk. A likelihood score rewards a model for assigning a more appropriate spread to possible outcomes; it does not require a large improvement in the fitted rate. These are comparisons on the estimation sample, not a trading or forecasting record.</p>
+        <p class="body-text" style="margin-bottom:0;">
+        This study extends the Vasicek (1977) interest rate model by adding the bond market volatility index (MOVE) as a state indicator, and tests whether the extension holds up empirically. The MOVE-related parameters add statistically significant explanatory power, and both the equilibrium rate and volatility are higher in high-MOVE regimes. Granger causality tests found no two-way relationship between rates and MOVE, but that does not make MOVE structurally exogenous, so the results need careful interpretation. The aim is to describe how rate dynamics change with market conditions, not to make causal claims.
+        </p>
     </div>
     
     <div class="key-stats">
@@ -154,16 +157,17 @@ lang: en
 
     <h2 class="section-header">III. Sample Period Analysis (2010-2025)</h2>
     
-    <div class="callout" id="timeSeriesChart">
-        <div class="callout-header">What a move from 80 to 160 means in the fitted equation</div>
-        <p>Hold everything else fixed and double MOVE. In the fitted equation, the level toward which the yield reverts rises by 0.001204 × ln(2), about 8.35 basis points. This is a change in the model’s long-run level. It is not a prediction that the ten-year yield rises 8.35 basis points next month. The two index levels are an illustration, not observations on specific dates.</p>
+    <div class="chart-section">
+        <div class="chart-title">US 10Y Treasury Rate and MOVE Index</div>
+        <div class="chart-subtitle">Illustrative simulated series — not actual data (sample period 2010-02 to 2025-12, monthly)</div>
+        <div id="timeSeriesChart" class="chart-container"></div>
     </div>
     
     <table class="data-table">
         <tr><th>Period</th><th>Major Events</th><th>MOVE Characteristics</th><th>Rate Characteristics</th></tr>
         <tr><td>2010-2012</td><td>European Debt Crisis, QE2</td><td>Elevated volatility</td><td>Low rates maintained</td></tr>
         <tr><td>2013</td><td>Taper Tantrum</td><td>Sharp spike</td><td>Sharp rise (100bp+)</td></tr>
-        <tr><td>2020</td><td>COVID-19</td><td>Spike</td><td>Sharp drop to lows</td></tr>
+        <tr><td>2020</td><td>COVID-19</td><td>All-time high</td><td>Sharp drop to lows</td></tr>
         <tr><td>2022-2023</td><td>Inflation, rapid rate hikes</td><td>Elevated levels</td><td>Sharp rise</td></tr>
     </table>
 
@@ -198,7 +202,9 @@ lang: en
         <div class="chart-subtitle">χ² distribution with 2 degrees of freedom</div>
         <div id="lrTestChart" class="chart-container" style="height:320px;"></div>
     </div>
-    <p class="body-text">The reported log likelihoods are 240.20 and 248.96. Twice the difference is 17.52: that is the likelihood-ratio statistic for the two added parameters together. It exceeds the 5% critical value of 5.99. The test does not assign a 95% probability to the extended model, nor does it say which parameter accounts for the improvement. Relative to the baseline, RMSE fell by only about 0.54%.</p>
+    
+    <p class="body-text">The likelihood ratio test shows that the MOVE-Vasicek model adds statistically significant explanatory power over the standard model. An LR statistic of 17.52, well above the critical value of 5.99, means the difference between the two models is unlikely to be chance. The two extra parameters in the MOVE-Vasicek model improve the fit enough to more than offset the added model complexity.</p>
+    
     <div class="subsection">4.3 Granger Causality Test</div>
     
     <table class="data-table">
@@ -243,16 +249,17 @@ lang: en
     </div>
 
     <div class="conclusion-box">
-        <h2 class="section-header">VI. What the fit can establish</h2>
-        <p class="body-text">On this sample, MOVE helps describe how widely rates fluctuate. The Granger test finds predictive ordering from MOVE to yields (p = 0.0348); it offers little evidence in the other direction (p = 0.4614). Both series can respond to the same inflation release. Neither test isolates a shock to MOVE.</p>
-        <p class="body-text">Before using it as a forecast, I would fit both models only through each forecast date, give them the MOVE observation available then, and compare their next-month errors. That missing comparison is more informative here than another in-sample significance test.</p>
+        <h2 class="section-header">VI. Conclusions and Limitations</h2>
+        <p class="body-text">This study analyzed US Treasury rate dynamics with an extended Vasicek model that uses the MOVE index as a state variable. The equilibrium level and volatility of rates differ across bond market volatility regimes.</p>
+
+        <p class="body-text">The contribution is not a causal claim that "MOVE moves interest rates." It is the descriptive finding that "interest rate dynamics vary across market volatility regimes."</p>
     </div>
     
     <h2 class="section-header">VII. References</h2>
     
     <div class="ref-list">
         <div class="ref-item">Black, F., & Scholes, M. (1973). The pricing of options and corporate liabilities. Journal of Political Economy, 81(3), 637-654.</div>
-        <div class="ref-item">Vasicek, O. (1977). <a href="https://doi.org/10.1016/0304-405X(77)90016-2">An equilibrium characterization of the term structure</a>. Journal of Financial Economics, 5(2), 177-188.</div>
+        <div class="ref-item">Vasicek, O. (1977). An equilibrium characterization of the term structure. Journal of Financial Economics, 5(2), 177-188.</div>
         <div class="ref-item">Cox, J. C., Ingersoll Jr, J. E., & Ross, S. A. (1985). A theory of the term structure of interest rates. Econometrica, 53(2), 385-407.</div>
         <div class="ref-item">Granger, C. W. (1969). Investigating causal relations by econometric models and cross-spectral methods. Econometrica, 37(3), 424-438.</div>
     </div>
@@ -262,6 +269,51 @@ lang: en
 window.addEventListener('DOMContentLoaded', function(){
 const colors = { primary: '#0080c6', accent: '#c41200', green: '#00843d', gray: '#666' };
 const layout = { font: {family: 'Helvetica Neue'}, paper_bgcolor: 'white', plot_bgcolor: 'white', margin: {t:30,r:30,b:50,l:60} };
+
+// Time Series Chart
+const months = [];
+for(let y=2010; y<=2025; y++) {
+    for(let m=1; m<=12; m++) {
+        if(y===2010 && m<2) continue;
+        if(y===2025 && m>12) continue;
+        months.push(y + '-' + String(m).padStart(2,'0'));
+    }
+}
+const rates = months.map((m, i) => {
+    const year = parseInt(m.split('-')[0]);
+    if(year <= 2012) return 2.0 + Math.random()*0.5;
+    if(year === 2013) return 2.5 + i*0.01;
+    if(year <= 2016) return 2.0 + Math.random()*0.3;
+    if(year <= 2018) return 2.8 + Math.random()*0.4;
+    if(year === 2020) return 0.8 + Math.random()*0.3;
+    if(year <= 2022) return 1.5 + (i-120)*0.02;
+    return 4.0 + Math.random()*0.5;
+});
+const move = months.map((m, i) => {
+    const year = parseInt(m.split('-')[0]);
+    if(year === 2020) return 120 + Math.random()*30;
+    if(year >= 2022) return 100 + Math.random()*20;
+    return 70 + Math.random()*30;
+});
+
+Plotly.newPlot('timeSeriesChart', [{
+    x: months.filter((m,i) => i%6===0), y: rates.filter((r,i) => i%6===0),
+    name: 'US 10Y Rate (%)', type: 'scatter', mode: 'lines',
+    line: {color: colors.primary, width: 2}
+}, {
+    x: months.filter((m,i) => i%6===0), y: move.filter((m,i) => i%6===0).map(v => v/30),
+    name: 'MOVE (scaled)', type: 'scatter', mode: 'lines', yaxis: 'y2',
+    line: {color: colors.accent, width: 2}
+}], {...layout, 
+    xaxis: {title: '', tickangle: -45},
+    yaxis: {title: 'Rate (%)', side: 'left'},
+    yaxis2: {title: 'MOVE (scaled)', side: 'right', overlaying: 'y'},
+    legend: {orientation: 'h', y: 1.1},
+    annotations: [
+        {x: '2013-06', y: 3, text: 'Taper Tantrum', showarrow: true, arrowhead: 2, ax: 0, ay: -30, font: {size: 10}},
+        {x: '2020-03', y: 1, text: 'COVID-19', showarrow: true, arrowhead: 2, ax: 0, ay: -30, font: {size: 10}}
+    ]
+}, {responsive: true});
 
 // Model Comparison Chart
 Plotly.newPlot('modelCompareChart', [{

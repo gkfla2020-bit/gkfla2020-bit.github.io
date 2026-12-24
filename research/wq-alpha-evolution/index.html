@@ -13,7 +13,7 @@ title: "WQ BRAIN Alpha Evolution"
     
     <meta property="og:type" content="article">
     <meta property="og:title" content="Genetic Algorithm-Based Alpha Auto-Discovery on WorldQuant BRAIN">
-    <meta property="og:description" content="거래 신호 하나가 네 집단과 일곱 라운드를 지나가는 과정. 비슷한 수식의 중복, 표본 내 점수, 중단 후 복구 가능한 기록을 구별한다.">
+    <meta property="og:description" content="7-Round Island Model GP with SHADE, MAP-Elites, ε-Lexicase Selection for automated alpha generation.">
     <meta property="og:url" content="https://gkfla2020-bit.github.io/research/wq-alpha-evolution/">
     <meta property="og:image" content="https://gkfla2020-bit.github.io/assets/og-card.png">
     <meta property="og:image:secure_url" content="https://gkfla2020-bit.github.io/assets/og-card.png">
@@ -24,7 +24,7 @@ title: "WQ BRAIN Alpha Evolution"
     <meta property="og:locale" content="ko_KR">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="WQ BRAIN Alpha Auto-Discovery System">
-    <meta name="twitter:description" content="거래 신호 하나가 네 집단과 일곱 라운드를 지나가는 과정. 비슷한 수식의 중복, 표본 내 점수, 중단 후 복구 가능한 기록을 구별한다.">
+    <meta name="twitter:description" content="Island Model GP + SHADE + MAP-Elites + ε-Lexicase for BRAIN alpha search">
     <meta name="twitter:image" content="https://gkfla2020-bit.github.io/assets/og-card.png">
     <meta property="kakao:image" content="https://gkfla2020-bit.github.io/assets/og-card.png">
     
@@ -266,9 +266,8 @@ title: "WQ BRAIN Alpha Evolution"
 </div>
 
 <div class="abstract">
-    <div class="abstract-title">설계 노트</div>
-    <p>종가의 5일 변화를 순위로 매기는 식과 6일 변화를 쓰는 식은 코드상 다른 후보다. 그런데 두 식이 늘 같은 주식을 고른다면 둘을 함께 들고 있어도 얻는 게 적다. 이 탐색기의 어려운 부분은 식을 많이 만드는 일보다 같은 거래를 하는 식을 몇 번이나 다시 평가하고 있는지 알아보는 일이다.</p>
-    <p>첫 라운드는 후보 200개를 네 집단으로 나눠 출발한다. 한쪽은 새 식을 만들고 다른 쪽은 점수가 높았던 식을 조금씩 바꾼다. 아래에는 어떤 후보가 점수를 얻고, 무엇이 다음 라운드에 남고, 실행이 중단됐을 때 어디부터 다시 시작하는지 적었다. 플랫폼 점수는 후보를 선별한 기록이지 실제 매매 수익률은 아니다.</p>
+    <div class="abstract-title">Abstract</div>
+    종가의 5일 변화를 순위로 매기는 식과 6일 변화를 쓰는 식은 코드에서는 다른 후보다. 두 식이 매일 같은 주식을 고른다면 둘을 함께 들고 있어도 얻는 게 적다. 이 시스템은 네 집단에서 일곱 라운드에 걸쳐 후보를 만들고, 표본 안의 점수와 매매 회전율 등을 보고 어떤 식을 남길지 정한다. 후보를 거르는 함수 가운데 하나인 <code>_is_check_friendliness</code>는 수식이 표본 내 점검을 통과하기 쉬운 모양인지 본다. 그 점수는 실현 수익률이 아니다. 아래는 수식 하나가 시뮬레이션을 거쳐 다음 세대에 남거나 탈락하는 과정을 적은 설계 기록이다.
 </div>
 
 <div class="keywords">
@@ -278,7 +277,7 @@ title: "WQ BRAIN Alpha Evolution"
 <!-- 1. System Architecture -->
 <h2>1. 시스템 아키텍처</h2>
 
-<p>수식 하나를 따라가면 아래 구조도를 읽기 쉽다. <code>alpha_ast.py</code>에서 입력 필드와 연산자를 조립하고, <code>brain_api.py</code>가 플랫폼 시뮬레이션을 요청한다. 결과를 받은 <code>evaluator.py</code>가 후보를 비교하면 <code>evolution.py</code>가 다음 세대를 고른다. 수식이 문법 검사를 통과한 시점과 수익률 시계열을 얻은 시점은 별개다.</p>
+<p>수식 하나를 따라가면 아래 구조도를 읽기 쉽다. 수식을 조립하는 모듈은 가격·거래량 같은 필드를 연산자에 연결한다. 시뮬레이션 결과가 돌아오면 <code>EvolutionEngine</code>이 후보를 골라 다음 세대를 만든다. 수식이 문법 검사를 통과한 시점과 일별 손익을 얻은 시점은 다르다.</p>
 
 <!-- Full System Architecture (link to standalone page) -->
 <div style="margin:25px 0 30px;border:1px solid #e0e4ea;border-radius:8px;background:#fafbfd;padding:20px 24px;text-align:center;">
@@ -317,7 +316,7 @@ title: "WQ BRAIN Alpha Evolution"
 <!-- 2. 7-Round Evolution Strategy -->
 <h2>2. 7라운드 진화 전략</h2>
 
-<p>각 라운드는 고유한 목적과 파라미터를 가지며, 이전 라운드의 결과(명예의 전당, 파레토 아카이브, MAP-Elites)를 다음 라운드의 초기 개체군에 주입하여 점진적으로 알파 품질을 향상시킨다. 모든 라운드는 4개 섬(Island)에서 병렬 진화하며, 2세대마다 Ring Topology 이주가 발생한다.</p>
+<p>일곱 라운드가 모두 같은 일을 하지는 않는다. 처음에는 구조가 다른 식을 넓게 모으고, 뒤에서는 고른 식의 창 길이나 비중을 바꿔 본다. 직전 라운드의 높은 점수를 다음 라운드에 물려주면 탐색은 빨라질 수 있지만, 같은 표본에서 운 좋게 잘 맞은 식도 함께 물려받는다.</p>
 
 <table>
 <caption>표 2: 7라운드 설정 요약</caption>
@@ -388,7 +387,7 @@ title: "WQ BRAIN Alpha Evolution"
 
 <h3>3.4 MAP-Elites Archive</h3>
 
-<p>행동 공간을 Sharpe × Turnover 2차원 그리드(10×5 = 50셀)로 이산화하여, 각 셀에서 최고 IQC 점수를 가진 개체만 보존하는 품질-다양성 아카이브이다.</p>
+<p>샤프비율 10구간과 회전율 5구간을 교차하면 50칸이 된다. 같은 샤프 구간에서도 매매를 적게 하는 후보는 따로 남길 수 있다. 다만 서로 다른 칸에 있다는 사실이 두 후보의 손익 상관까지 낮다는 보장은 아니다.</p>
 
 <div class="math-block">
 \[\text{cell}(x) = \left(\left\lfloor \frac{\text{Sharpe}(x)}{0.3} \right\rfloor, \left\lfloor \frac{\text{Turnover}(x)}{0.2} \right\rfloor\right)\]
@@ -583,7 +582,6 @@ title: "WQ BRAIN Alpha Evolution"
 </div>
 
 <h3>6.2 IS Check 기준</h3>
-<p>이 표는 글에 기록한 버전의 표본 내 선별 기준이다. 후보를 많이 시험할수록 우연히 높은 점수를 낸 식도 늘어난다. 예를 들어 5일과 6일 창을 같은 기간에서 겨뤄 더 좋은 쪽을 골랐다면, 그 기간을 다시 보여 주는 것으로 그 선택을 검증할 수 없다. 먼저 식과 설정을 고정하고, 선택에 쓰지 않은 기간의 회전율·비용 차감 손익과 기존 후보와의 수익률 상관을 봐야 한다.</p>
 
 <table>
 <caption>표 8: IS Check 기준값</caption>
@@ -713,9 +711,8 @@ title: "WQ BRAIN Alpha Evolution"
 <p>복원 과정에서 동일 수식의 중복은 expression 문자열 비교로 제거된다. 명예의 전당은 IQC 점수 기준 상위 100개만 유지하며, 파레토 아카이브에는 score > 2.0인 개체만 추가된다.</p>
 
 <h3>8.4 세션 중단 시 보존/유실 분석</h3>
-<p>3라운드 5세대 한가운데서 실행이 멈췄다고 하자. 마지막으로 끝난 4세대까지의 명예의 전당은 복원할 수 있지만, 아직 저장하지 않은 5세대의 후보 목록까지 되살아나는 것은 아니다. 복구 후 최고 점수가 같아도 같은 탐색 경로를 재현했다는 증거가 되지 않는 이유다.</p>
 
-<p>R3 세대 5에서 세션이 만료되어 프로세스가 종료된 경우를 가정한다.</p>
+<p>3라운드 5세대 도중에 세션이 끝났다고 하자. 마지막으로 완료된 4세대까지는 저장한 기록으로 돌아갈 수 있다. 최고 점수가 복구됐다고 해서 저장 직전 시험하던 후보와 이후의 탐색 경로까지 같아지는 것은 아니다.</p>
 
 <table>
 <caption>표 11: 중단 시 데이터 보존 현황</caption>
@@ -734,7 +731,7 @@ title: "WQ BRAIN Alpha Evolution"
 
 <h3>8.5 반복 실행의 누적 효과</h3>
 
-<p>체크포인트 시스템의 핵심 가치는 반복 실행에 따른 누적 학습이다. 첫 번째 사이클에서 R1~R3까지만 완료하고 종료되더라도, 두 번째 실행에서는:</p>
+<p>여러 번 돌린 결과를 비교할 때에는 최고 점수 옆에 사용한 시뮬레이션 횟수를 적어야 한다. 같은 예산에서 후보 수, 서로 다른 손익 경로의 수, 미사용 기간의 성적을 비교해야 탐색 자체가 나아졌는지 판단할 수 있다. 이전 결과를 가져오는 단계는 다음과 같다.</p>
 
 <p class="no-indent" style="margin-left:2em">
 (1) 이전 명예의 전당 개체가 R2+ 초기 개체군의 <code>evolved</code> 슬롯에 주입되어 탐색 시작점이 상향된다.<br>
@@ -1224,8 +1221,6 @@ save_final()                           <span class="cm"># pattern_learner/surrog
 <div class="section-divider">• • •</div>
 
 <!-- References -->
-<h2>다음 실험에서 남길 기록</h2>
-<p>서로 비슷한 수식을 얼마나 걸러 냈는지 평가하려면 최종 제출 목록만으로는 부족하다. 같은 시뮬레이션 예산을 먼저 정하고, 무작위 탐색과 이 시스템 양쪽에서 시험한 후보 수, 서로 다른 손익을 낸 후보 수, 미사용 기간의 성적을 함께 기록할 수 있다. 그래야 다음 변경이 탐색 비용을 줄였는지, 같은 표본에서 높은 숫자를 하나 더 찾았는지 구별된다.</p>
 <h2>References</h2>
 
 <div class="references">

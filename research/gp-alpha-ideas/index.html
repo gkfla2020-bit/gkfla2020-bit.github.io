@@ -13,14 +13,14 @@ title: "GP Alpha Research Ideas"
     
     <meta property="og:type" content="article">
     <meta property="og:title" content="GP-Based Alpha Discovery: Research Directions">
-    <meta property="og:description" content="시장 신호를 점수순으로 고를 때와 서로 다른 후보를 남길 때를 같은 예산으로 비교한다. 일곱 가설의 대조군·판정 기준을 정리한 실험 전 노트.">
+    <meta property="og:description" content="Genetic Programming 기반 알파 탐색의 학술 확장 방향 — Quality-Diversity, Cross-Market Transfer, Surrogate-Assisted Evolution">
     <meta property="og:url" content="https://gkfla2020-bit.github.io/research/gp-alpha-ideas/">
     <meta property="og:image" content="https://gkfla2020-bit.github.io/assets/og-card.png">
     <meta property="og:site_name" content="Ha Rim Jung">
     <meta property="og:locale" content="ko_KR">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="GP-Based Alpha Discovery: Research Directions">
-    <meta name="twitter:description" content="시장 신호를 점수순으로 고를 때와 서로 다른 후보를 남길 때를 같은 예산으로 비교한다. 일곱 가설의 대조군·판정 기준을 정리한 실험 전 노트.">
+    <meta name="twitter:description" content="Quality-Diversity, Cross-Market Transfer, Surrogate-Assisted Evolution for Quantitative Finance">
     <meta name="twitter:image" content="https://gkfla2020-bit.github.io/assets/og-card.png">
     
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-83LKVW7412"></script>
@@ -162,7 +162,7 @@ title: "GP Alpha Research Ideas"
 </div>
 
 <div class="abstract">
-    <div class="abstract-title">실험 전 연구 노트</div>
+    <div class="abstract-title">Overview</div>
     최고 점수를 낸 매매 신호 열 개가 같은 날 같은 종목을 사면, 식은 열 개여도 사실상 한 포지션이다. 반대로 회전율이 다른 신호를 일부러 남겨 두면 처음 보는 기간에도 손실이 덜 겹칠까? 아래는 이 질문에서 갈라지는 일곱 가지 실험 설계다. 적힌 표본 크기와 평가 지표는 계획이며, 실험을 끝내서 얻은 성과 수치가 아니다.
 </div>
 
@@ -182,10 +182,10 @@ title: "GP Alpha Research Ideas"
 <span class="idea-tag tag-venue">GECCO / IEEE CEC</span>
 
 <h3>Gap</h3>
-<p class="no-indent">기존 GP 기반 알파 탐색은 단일 목적(Sharpe ratio 최대화)에 집중한다. 그러나 실제 포트폴리오 구성에서는 서로 상관관계가 낮은 다양한 알파가 필요하다. 단일 목적 최적화는 구조적으로 유사한 고성능 알파를 반복 생성하며, 이들의 self-correlation이 높아 포트폴리오 편입 시 분산 효과가 제한된다.</p>
+<p class="no-indent">점수가 높은 식 열 개를 고르는 방법은 간단하다. 그런데 열 개 모두 주가가 급락한 다음 날 같은 주식을 사면, 식을 아홉 개 더 얹어도 같은 위험을 거듭 산 셈이다. 여기서 비교하려는 건 개별 수식의 최고 점수보다 여러 식의 손실이 얼마나 겹치는지다.</p>
 
 <h3>핵심 가설</h3>
-<p class="no-indent">MAP-Elites의 행동 기술자(Behavior Descriptor)를 (Sharpe, Turnover, Factor Exposure)로 확장하면, 단일 목적 GP 대비 포트폴리오 수준의 Sharpe ratio가 유의하게 높아진다.</p>
+<p class="no-indent">샤프비율뿐 아니라 회전율과 팩터 노출이 다른 식을 나눠 보관하면 처음 보는 기간의 포트폴리오 성적도 나아질까? 이것이 첫 실험의 가설이다.</p>
 
 <h3>방법론</h3>
 <p>시범 설계는 샤프 10구간 × 회전율 5구간 × 팩터 노출 4구간, 총 200칸이다. 예를 들어 같은 샤프 구간이라도 회전율이 낮은 후보는 별도 칸에 남는다. 팩터 노출을 다섯 개의 Fama–French 팩터 중 하나로 코딩한다면 마지막 축은 5구간, 총 250칸이 된다. 두 설정을 섞지 말고 노출 축의 분류 기준부터 고정해야 한다.</p>
@@ -199,7 +199,9 @@ title: "GP Alpha Research Ideas"
 <p>여기서 \(\boldsymbol{\Sigma}\)는 MAP-Elites 아카이브에서 선택된 알파들의 수익률 공분산 행렬이다. 아카이브의 각 셀에서 최고 개체를 추출한 후, 평균-분산 최적화로 포트폴리오 가중치 \(\mathbf{w}\)를 결정한다.</p>
 
 <h3>실험 설계</h3>
-<p class="no-indent">비교군은 점수 상위 N개, 실험군은 구간마다 남겨 둔 후보 중 N개다. 두 쪽에 같은 기간과 같은 수의 시뮬레이션을 주고, 우선 같은 비중을 적용한다. 한쪽에만 평균–분산 최적화를 쓰면 후보 선택과 비중 조절 중 무엇이 효과를 냈는지 모른다. 두 목록을 고정한 뒤 미사용 기간의 비용 차감 샤프, 최대 낙폭, 후보 간 수익률 상관을 비교한다.</p>
+<p class="no-indent">(1) 비교군: 점수 상위 N개와 구간별로 남긴 후보 N개에 같은 시뮬레이션 예산과 투자 비중을 준다.<br>
+(2) 평가: 두 목록을 고정한 뒤 비용 차감 샤프, 최대 낙폭, 후보 간 수익률 상관을 비교한다. 한쪽에만 비중 최적화를 적용하면 후보 선별의 효과를 구분할 수 없다.<br>
+(3) 대상: 미국 주식 TOP3000, 2010~2025. 학습과 평가 기간의 경계를 후보를 고르기 전에 정한다.</p>
 
 <h3>기대 기여</h3>
 <p class="no-indent">미사용 기간에 후보 간 상관만 낮고 비용 차감 샤프가 나아지지 않는다면, 다양성은 얻었지만 성과 개선 가설은 지지되지 않는다.</p>
@@ -374,7 +376,7 @@ L(H) = n_{\text{op}} \cdot \log_2 |\mathcal{O}| + n_{\text{field}} \cdot \log_2 
 (3) \(\lambda\) 민감도 분석 및 적응적 \(\lambda\) 스케줄링</p>
 
 <h3>기대 기여</h3>
-<p class="no-indent">같은 예산에서 수식의 길이와 보류 구간 오차를 함께 보고한다. 짧아진 만큼 성과까지 나빠지면 길이를 줄였다는 사실만 남는다.</p>
+<p class="no-indent">MDL을 GP bloat control에 적용한 연구는 소수 존재하나, 금융 도메인에서의 실증은 부재. IS/OS gap 문제에 대한 이론적으로 정당화된 해법.</p>
 </div>
 
 <div class="section-divider">• • •</div>
@@ -388,7 +390,7 @@ L(H) = n_{\text{op}} \cdot \log_2 |\mathcal{O}| + n_{\text{field}} \cdot \log_2 
 <span class="idea-tag tag-venue">GECCO / PPSN / IEEE Transactions on Evolutionary Computation</span>
 
 <h3>Gap</h3>
-<p class="no-indent">GP의 초기 개체군은 대부분 완전 랜덤이거나 수작업 템플릿에 의존한다. Semantic Backpropagation(SB)은 목표 출력에서 역방향으로 각 노드의 "원하는 의미(desired semantics)"를 계산하여 서브트리를 라이브러리에서 매칭하는 기법이다. 여기서는 초기화만 바꾸고 이후 선택·교배 규칙은 고정해 차이를 비교한다.</p>
+<p class="no-indent">GP의 초기 개체군은 대부분 완전 랜덤이거나 수작업 템플릿에 의존한다. Semantic Backpropagation(SB)은 목표 출력에서 역방향으로 각 노드의 "원하는 의미(desired semantics)"를 계산하여 서브트리를 라이브러리에서 매칭하는 기법이다. 심볼릭 회귀에서 성과가 입증되었으나, 금융 시계열에 적용된 사례가 없다.</p>
 
 <h3>핵심 가설</h3>
 <p class="no-indent">목표 수익률 벡터를 desired semantics로 설정하고, 각 서브트리의 출력 벡터를 실제 주가 데이터로 계산하여 매칭하면, 랜덤 초기화 대비 초기 세대의 평균 적합도가 유의하게 높아지고, 수렴 속도가 2~3배 빨라진다.</p>
@@ -431,7 +433,7 @@ t^* = \arg\min_{t_i \in \mathcal{L}} \; \| \mathbf{s}_i - \mathbf{s}_{\text{desi
 <span class="idea-tag tag-venue">Journal of Financial Economics / Quantitative Finance</span>
 
 <h3>Gap</h3>
-<p class="no-indent">한 번 상위에 뽑힌 신호가 이후에도 힘을 유지하는지는 결과가 나쁜 신호까지 포함해서 봐야 한다. 중도에 추적을 멈춘 식을 빼면 살아남은 식만 평가하게 된다.</p>
+<p class="no-indent">알파의 수명(alpha decay)은 퀀트 운용의 핵심 리스크이다. 제출 시점에 높은 Sharpe를 보이던 알파가 수 개월 내에 성과가 소멸하는 현상은 보편적이다. 그러나 알파의 구조적 특성(수식 복잡도, 사용 필드, 연산자 패턴)과 수명 사이의 관계를 체계적으로 분석한 연구는 부재하다.</p>
 
 <h3>핵심 가설</h3>
 <p class="no-indent">수식의 구조적 특징(MDL 복잡도, 팩터 노출, 데이터 빈도, 윈도우 길이 분포)으로 알파의 반감기(half-life)를 예측할 수 있으며, 단순한 수식이 복잡한 수식보다 긴 수명을 가진다.</p>
@@ -491,7 +493,7 @@ h(t | \mathbf{f}) = h_0(t) \exp(\boldsymbol{\beta}^\top \mathbf{f}(\alpha))
 <h2>관련 문헌</h2>
 
 <div class="references">
-<p>[1] Mouret, J.-B. & Clune, J. (2015). <a href="https://arxiv.org/abs/1504.04909">Illuminating search spaces by mapping elites</a>. <em>arXiv:1504.04909</em>.</p>
+<p>[1] Mouret, J.-B. & Clune, J. (2015). Illuminating search spaces by mapping elites. <em>arXiv:1504.04909</em>.</p>
 <p>[2] Tanabe, R. & Fukunaga, A. (2013). Success-History Based Parameter Adaptation for Differential Evolution. <em>IEEE CEC</em>.</p>
 <p>[3] La Cava, W. & Moore, J. H. (2017). A General Feature Engineering Wrapper for Machine Learning Using ε-Lexicase Survival. <em>EuroGP</em>.</p>
 <p>[4] Jin, Y. (2011). Surrogate-Assisted Evolutionary Computation: Recent Advances and Future Challenges. <em>Swarm and Evolutionary Computation</em>, 1(2), 61-70.</p>

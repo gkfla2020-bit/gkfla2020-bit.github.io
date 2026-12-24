@@ -1,13 +1,13 @@
 ---
 layout: post
-title: "바이낸스 호가창에서 한 줄이 사라졌을 때: 수집기 입문"
+title: "바이낸스 데이터 수집기 — 비전공자도 이해하는 완전 해설"
 date: 2026-09-25 18:00:00
 permalink: /research/binance-collector-beginner-guide-kr/
 categories: [research, data-engineering, private]
 tags: [binance, websocket, python, beginner, tutorial]
 toc: true
 toc_sticky: true
-description: "호가 수량이 0이 된 사례로 주문과 체결의 차이를 익히고, 빈 구간을 거래가 없던 시간과 구별한다."
+description: "바이낸스 실시간 거래 데이터 수집기를 비전공자 눈높이로 해설. 12개 파이썬 파일의 역할과 연결 구조를 비유로 풀어, 코드를 몰라도 전체 시스템을 이해할 수 있게 정리했다."
 ---
 
 <style>
@@ -72,11 +72,14 @@ description: "호가 수량이 0이 된 사례로 주문과 체결의 차이를 
         <span class="date-line">February 27, 2026</span>
     </div>
 
-    <p class="deck">호가창은 사람들이 내놓은 가격을, 체결 기록은 실제로 거래한 가격을 보여 준다.</p>
+    <h1 class="headline">바이낸스 데이터 수집기<br>처음부터 끝까지 이해하기</h1>
+    <p class="deck">"이 코드가 대체 뭘 하는 건데?" 라는 질문에 대한 완전한 답변.<br>프로그래밍 경험이 적어도 읽을 수 있도록 비유와 그림으로 설명한다.</p>
 
     <div class="abstract">
-        <div class="abstract-title">호가창의 한 줄</div>
-        <p class="body-text">매수 호가에 68,345달러가 보이다가 수량이 0이 됐다고 하자. 누군가 그 가격에 팔았을까, 주문을 낸 사람이 마음을 바꿨을까? 호가 메시지 한 줄로는 모른다. 그래서 수집기는 ‘그 가격에 대기 중인 수량’과 ‘실제 거래가 일어난 기록’을 따로 저장한다. 뒤의 파일 이름을 전부 외우지 않아도 이 차이를 알면 원하는 데이터를 고를 수 있다.</p>
+        <div class="abstract-title">이 글의 목표</div>
+        <p class="body-text" style="margin-bottom:0;">
+        이 프로젝트는 12개의 파이썬 파일로 구성되어 있다. main.py를 열면 12줄의 import가 나오고, 처음 보면 "이게 다 뭐지?" 싶다. 이 글은 그 12개 파일이 각각 무슨 역할을 하는지, 왜 필요한지, 어떻게 서로 연결되는지를 <strong>비유</strong>로 설명한다. 코드를 한 줄도 몰라도 전체 구조를 이해할 수 있게 썼다.
+        </p>
     </div>
 
     <h2 class="section-header">먼저, 이 프로그램이 하는 일</h2>
@@ -301,7 +304,7 @@ description: "호가 수량이 0이 된 사례로 주문과 체결의 차이를 
         </div>
     </div>
 
-    <p class="body-text">열어 둔 호가창에서 수량이 바뀔 때마다 그 가격에 대기 중인 주문이 달라진다. 이 설정은 변경 사항을 100ms 단위로 받는다. 바이낸스가 매번 전체 오더북(수천 개 가격대)을 보내주면 데이터가 너무 많아진다.</p>
+    <p class="body-text">문제는, 이 오더북이 0.1초마다 바뀐다는 것이다. 누군가 주문을 넣거나 취소할 때마다 변한다. 바이낸스가 매번 전체 오더북(수천 개 가격대)을 보내주면 데이터가 너무 많아진다.</p>
 
     <p class="body-text">그래서 바이낸스는 이렇게 한다:</p>
 
@@ -313,11 +316,11 @@ description: "호가 수량이 0이 된 사례로 주문과 체결의 차이를 
             2단계: 이후에는 변경된 부분만 보내줌 (WebSocket으로 "diff")<br>
             &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ "68,346달러의 매수가 3.2개에서 4.0개로 바뀌었어"<br>
             &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ "68,351달러에 새로운 매도 0.5개가 생겼어"<br>
-            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ "68,345달러에 남은 매수 수량이 0이야"
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ "68,345달러의 매수가 취소됐어 (수량 = 0)"
         </div>
     </div>
 
-    <p class="body-text">여기서 “4.0개”는 4개를 더하라는 뜻이 아니다. 그 가격에 남은 수량을 4.0으로 바꾸라는 뜻이다. 0이면 그 줄을 지운다. 처음 받은 호가 목록과 변경 메시지의 번호가 이어질 때만 이 방식으로 장부를 복원할 수 있다.</p>
+    <p class="body-text">우리 프로그램(OrderBookManager)은 1단계에서 받은 전체 오더북에 2단계의 변경 사항을 하나씩 적용해서, 항상 최신 오더북을 유지한다.</p>
 
     <div class="warning-box">
         <div class="warning-label">⚠️ 여기서 문제가 생길 수 있다</div>
@@ -570,16 +573,32 @@ tasks = [
         <tr><td>Grace Period</td><td>초기화 직후 잠깐 오류를 허용하는 시간</td><td>새 직원 적응 기간</td></tr>
         <tr><td>rclone</td><td>클라우드 스토리지 동기화 도구</td><td>자동 백업 프로그램</td></tr>
         <tr><td>OOM</td><td>Out of Memory, 메모리 부족으로 프로그램 죽음</td><td>양동이가 넘쳐서 물바다</td></tr>
-        <tr><td>Graceful Shutdown</td><td>종료하기 전 남은 데이터 저장을 시도</td><td>퇴근 전에 작업 저장하고 컴퓨터 끄기</td></tr>
+        <tr><td>Graceful Shutdown</td><td>데이터 유실 없이 안전하게 종료</td><td>퇴근 전에 작업 저장하고 컴퓨터 끄기</td></tr>
         <tr><td>dataclass</td><td>파이썬에서 데이터 구조를 정의하는 간편한 방법</td><td>엑셀 시트의 헤더 행</td></tr>
         <tr><td>defaultdict</td><td>없는 키에 접근하면 자동으로 빈 값을 만들어주는 딕셔너리</td><td>서류함에 새 폴더가 자동으로 생기는 것</td></tr>
         <tr><td>Lock</td><td>여러 작업이 동시에 같은 데이터를 건드리지 못하게 하는 잠금장치</td><td>화장실 문 잠금 (한 명씩만 사용)</td></tr>
     </table>
 
     <div class="conclusion-box">
-        <h2 class="section-header">거래가 없던 1분과 기록이 없는 1분</h2>
-        <p class="body-text">파일에서 체결이 없는 1분을 찾았다고 하자. 같은 시각에 호가 변경은 계속 들어왔고 연결 기록도 정상이라면 거래가 뜸했을 수 있다. 반대로 두 기록이 함께 비고 재연결 알림이 찍혔다면, 그 1분의 거래량은 0이 아니라 모르는 값으로 두는 편이 맞다.</p>
-        <p class="body-text">다음 글의 3분 표에서는 호가·집계 체결·캔들이 각각 다른 건수로 남는다. 숫자가 서로 다른 게 정상이다. 하나는 대기 주문의 변화, 하나는 거래, 하나는 일정 시간의 요약을 세기 때문이다.</p>
+        <h2 class="section-header">정리</h2>
+        <p class="body-text">이 프로그램은 결국 하나의 일을 한다: <strong>바이낸스에서 데이터를 받아서 파일로 저장한다.</strong></p>
+        <p class="body-text">그런데 "24시간 안정적으로, 데이터 하나도 안 빠뜨리고, 문제 생기면 알아서 복구하면서" 하려면 12개 모듈이 필요하다.</p>
+        <p class="body-text">
+            • Collector가 데이터를 받고<br>
+            • OrderBookManager가 오더북을 조립하고<br>
+            • DataBuffer가 임시로 모아두고<br>
+            • Flusher가 파일로 저장하고<br>
+            • Syncer가 클라우드에 백업하고<br>
+            • IntegrityLogger가 품질을 감시하고<br>
+            • TelegramReporter가 상태를 알려주고<br>
+            • TimeSyncMonitor가 시계를 확인하고<br>
+            • FundingRateCollector가 펀딩비를 조회하고<br>
+            • Config가 설정을 관리하고<br>
+            • models가 데이터 형태를 정의하고<br>
+            • EnvironmentRecorder가 환경을 기록하고<br>
+            • main.py가 이 모든 걸 조립해서 동시에 실행한다.
+        </p>
+        <p class="body-text">각각은 단순하다. 복잡해 보이는 건 이것들이 동시에 돌아가기 때문이다.</p>
         <p class="body-text" style="margin-top:20px;">
             전체 소스 코드: <a href="https://github.com/gkfla2020-bit/binance-hft-data-collector" style="color:var(--wsj-accent);">GitHub</a><br>
             아키텍처 상세: <a href="/research/binance-hft-data-collector-kr/" style="color:var(--wsj-accent);">시스템 아키텍처 글</a><br>

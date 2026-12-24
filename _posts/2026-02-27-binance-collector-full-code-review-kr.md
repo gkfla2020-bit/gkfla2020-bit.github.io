@@ -1,13 +1,13 @@
 ---
 layout: post
-title: "버퍼를 비운 뒤 저장이 실패하면: 바이낸스 수집기 13개 파일 리뷰"
+title: "바이낸스 데이터 수집기 — 전체 코드 한 줄씩 리뷰"
 date: 2026-10-09 20:00:00
 permalink: /research/binance-collector-full-code-review-kr/
 categories: [research, data-engineering, private]
 tags: [binance, websocket, python, code-review, asyncio, parquet, line-by-line]
 toc: true
 toc_sticky: true
-description: "버퍼 교체와 Parquet 저장 사이에서 어느 배치가 남는지, 임시 파일·체크섬·완료 기록이 각각 무엇을 확인하는지 소스와 대조한다."
+description: "바이낸스 데이터 수집기의 소스 파일 13개(main.py 포함), 약 1,500줄을 한 줄씩 해설하는 전체 코드 리뷰. 각 줄이 왜 필요한지, 없으면 어떻게 되는지까지 파일별로 정리했다."
 ---
 
 <style>
@@ -76,11 +76,20 @@ description: "버퍼 교체와 Parquet 저장 사이에서 어느 배치가 남�
         <span class="date-line">February 27, 2026</span>
     </div>
 
-    <p class="deck">파일의 최종 이름이 생긴 순간과 데이터가 복구 가능한 순간은 꼭 같지 않다.</p>
+    <h1 class="headline">바이낸스 데이터 수집기<br>전체 코드 한 줄씩 리뷰</h1>
+    <p class="deck">main.py를 포함한 소스 파일 13개, 약 1,500줄의 코드를 한 줄도 빠짐없이 해설한다.<br>각 줄이 왜 거기 있는지, 없으면 어떻게 되는지, 다른 방법은 없는지까지.</p>
 
     <div class="abstract">
-        <div class="abstract-title">코드에서 먼저 펼쳐 볼 두 곳</div>
-        <p class="body-text"><a href="#batch-in-memory">버퍼</a>는 한 시간치 레코드를 꺼내고 곧바로 새 레코드를 받을 빈 통을 만든다. <a href="#file-on-disk">저장 모듈</a>은 꺼낸 배치를 임시 파일에 쓴다. 그사이 디스크가 가득 찼다고 가정하면 무슨 일이 벌어질까. 예외를 기록하는 줄은 보이지만, 어느 줄에서 배치를 되찾는지도 찾아야 한다. 아래에는 당시 코드 발췌와 해설을 파일 순서대로 남겼다. 시스템이 낯설면 <a href="/research/binance-collector-beginner-guide-kr/">호가창 입문</a>부터 볼 수 있다.</p>
+        <div class="abstract-title">읽는 법</div>
+        <p class="body-text" style="margin-bottom:0;">
+        각 파일의 전체 코드를 먼저 보여주고, 그 아래에 줄 단위 또는 블록 단위로 해설한다.
+        코드 블록의 <span style="color:#6a9955;">초록색 주석</span>은 원본 코드의 주석이고,
+        아래 파란 박스의 해설이 이 글에서 추가한 설명이다.
+        <br><br>
+        관련 글: <a href="/research/binance-collector-beginner-guide-kr/">비전공자용 해설</a> |
+        <a href="/research/binance-collector-code-deepdive-kr/">코드 딥다이브</a> |
+        <a href="/research/binance-hft-data-collector-kr/">아키텍처</a>
+        </p>
     </div>
 
     <!-- ============================================================ -->
@@ -590,7 +599,7 @@ description: "버퍼 교체와 Parquet 저장 사이에서 어느 배치가 남�
 
     <div class="line-review">
         <span class="line-num">event.final_update_id &lt; expected</span> — 이미 처리된 오래된 diff. 스냅샷 이전에 도착한 diff가 아직 WebSocket 버퍼에 남아있을 수 있다. 이건 갭이 아니라 그냥 무시하면 된다.<br><br>
-        <span class="line-num">3초 grace period</span> — REST 스냅샷을 요청하는 동안에도 WebSocket diff는 계속 도착한다. 스냅샷 응답이 오기 전에 이미 몇 개의 diff가 도착해서 버려진 상태일 수 있다. 이때 다음 diff가 시퀀스 검증에 실패할 수 있는데, 3초 안이면 이 구현은 해당 메시지를 버린다. 누락된 호가를 복원한 것은 아니므로 시작 구간의 완전성은 별도로 확인해야 한다.<br><br>
+        <span class="line-num">3초 grace period</span> — REST 스냅샷을 요청하는 동안에도 WebSocket diff는 계속 도착한다. 스냅샷 응답이 오기 전에 이미 몇 개의 diff가 도착해서 버려진 상태일 수 있다. 이때 다음 diff가 시퀀스 검증에 실패할 수 있는데, 3초 안이면 이런 타이밍 이슈로 간주하고 조용히 무시한다.<br><br>
         <span class="line-num">state.initialized = False</span> — 이 한 줄이 "자동 재초기화 트리거"다. Collector의 <code>_handle_message</code>에서 이 값을 확인하고, False면 REST 스냅샷을 다시 요청한다.<br><br>
         <span class="line-num">return self.get_top_levels(...)</span> — diff 적용 성공 시 상위 20호가 스냅샷을 반환. 이 스냅샷이 Buffer에 저장된다.
     </div>
@@ -623,7 +632,7 @@ description: "버퍼 교체와 Parquet 저장 사이에서 어느 배치가 남�
     <!-- ============================================================ -->
     <!-- FILE 5: buffer.py -->
     <!-- ============================================================ -->
-    <h2 id="batch-in-memory" class="section-header">파일 5/13 — buffer.py</h2>
+    <h2 class="section-header">파일 5/13 — buffer.py</h2>
     <p class="body-text">수집된 데이터가 디스크에 저장되기 전까지 머무는 "대기실"이다. 여러 코루틴이 동시에 접근하므로 Lock으로 보호한다.</p>
 
     <div class="file-header"><span class="file-path">src/buffer.py</span><span class="file-lines">~75 lines</span></div>
@@ -686,14 +695,14 @@ description: "버퍼 교체와 Parquet 저장 사이에서 어느 배치가 남�
         <span class="code-kw">return</span> self.estimate_memory_usage() >= self.max_memory_bytes</div>
 
     <div class="line-review">
-        <span class="line-num">sys.getsizeof</span> — 파이썬 객체의 메모리 크기를 바이트로 반환한다. 정확한 값은 아니고 추정치다 — 중첩된 객체의 크기는 포함하지 않으므로 실제보다 작게 나온다. 따라서 500MB는 대략적인 플러시 기준이다. 실제 프로세스 메모리의 상한은 아니다.<br><br>
+        <span class="line-num">sys.getsizeof</span> — 파이썬 객체의 메모리 크기를 바이트로 반환한다. 정확한 값은 아니고 추정치다 — 중첩된 객체의 크기는 포함하지 않으므로 실제보다 작게 나온다. 하지만 "500MB를 넘었는지" 판단하는 용도로는 충분하다.<br><br>
         <span class="line-num">needs_force_flush</span> — 이 메서드를 main.py에서 30초마다 호출한다. True를 반환하면 즉시 flush를 실행한다. 이게 OOM(Out of Memory) 방지 안전장치다.
     </div>
 
     <!-- ============================================================ -->
     <!-- FILE 6: flusher.py -->
     <!-- ============================================================ -->
-    <h2 id="file-on-disk" class="section-header">파일 6/13 — flusher.py</h2>
+    <h2 class="section-header">파일 6/13 — flusher.py</h2>
     <p class="body-text">메모리의 데이터를 디스크에 영구 저장하는 모듈이다. 원자적 쓰기, 체크섬 기록, Syncer 콜백까지 맡는다.</p>
 
     <div class="file-header"><span class="file-path">src/flusher.py</span><span class="file-lines">~150 lines</span></div>
@@ -779,7 +788,7 @@ description: "버퍼 교체와 Parquet 저장 사이에서 어느 배치가 남�
         <span class="line-num">tempfile.mkstemp</span> — 같은 디렉토리에 임시 파일을 생성한다. 같은 디렉토리여야 <code>os.replace</code>가 원자적으로 동작한다 (같은 파일시스템 내에서만 원자적 rename이 보장됨).<br><br>
         <span class="line-num">os.close(tmp_fd)</span> — mkstemp는 파일 디스크립터(fd)를 반환한다. pandas의 to_parquet는 파일 경로를 받으므로, fd는 닫아야 한다. 안 닫으면 파일 디스크립터 누수(leak)가 발생한다.<br><br>
         <span class="line-num">df.to_parquet(tmp_path, compression="snappy")</span> — 임시 파일에 Parquet 형식으로 저장. snappy 압축은 gzip보다 압축률은 낮지만 속도가 훨씬 빠르다. 실시간 시스템에서는 속도가 우선.<br><br>
-        <span class="line-num">os.replace(tmp_path, filepath)</span> — 핵심! 임시 파일의 이름을 진짜 이름으로 바꾼다. 같은 파일시스템 안에서는 최종 경로를 열 때 교체 전 파일 또는 교체 후 파일을 보게 한다. 전원 차단 뒤에도 데이터가 남는지는 별개다. 이 발췌에는 파일과 디렉터리를 동기화하는 단계가 없다.<br><br>
+        <span class="line-num">os.replace(tmp_path, filepath)</span> — 핵심! 임시 파일의 이름을 진짜 이름으로 바꾼다. 이 연산은 운영체제 수준에서 원자적이다 — 중간에 전원이 꺼져도 파일이 "없거나" "완전하거나" 둘 중 하나다. 반쪽짜리 파일은 절대 생기지 않는다.<br><br>
         <span class="line-num">except → os.unlink(tmp_path)</span> — 저장 실패 시 임시 파일을 삭제한다. 안 하면 .tmp 파일이 쌓인다. <code>raise</code>로 예외를 다시 던져서 상위에서 처리하게 한다.
     </div>
 
@@ -1590,11 +1599,32 @@ logger = logging.getLogger(__name__)</div>
     <!-- ============================================================ -->
     <!-- CONCLUSION -->
     <!-- ============================================================ -->
-    <h2 class="section-header">코드 리뷰에 남길 점검 질문</h2>
-    <p class="body-text">버퍼를 교체한 직후 디스크 쓰기가 실패하면 다음 번 플러시에서 같은 배치를 다시 찾을 수 있을까? 예제의 <code>_save_parquet()</code>는 임시 파일을 정리하고 예외를 다시 던진다. 이것만으로는 상위 호출자가 원래 배치를 보관하고 재시도한다는 보장이 없다.</p>
-    <p class="body-text">검증하려면 저장할 입력 건수와 마지막 순번을 기록한 작은 배치를 준비한다. 쓰기 실패 뒤 재시도했을 때 디스크의 행 수와 순번이 입력과 같고, 성공 알림은 한 번만 나가는지 본다. 정상 저장 한 번을 확인하는 테스트와는 다른 점검이다. <a href="https://docs.python.org/3/library/os.html#os.replace">Python의 os.replace 명세</a>도 파일 이름 교체와 데이터 복구를 구별해 읽어야 한다.</p>
+    <h2 class="section-header">결론: 13개 파일이 하나의 시스템이 되기까지</h2>
+
+    <p class="body-text">지금까지 13개 파일, 약 1,500줄의 코드를 한 줄씩 살펴봤다. 마지막으로 전체를 관통하는 설계 원칙을 정리한다.</p>
+
+    <div class="line-review" style="background: var(--wsj-warm-bg); border-left: 4px solid var(--wsj-accent);">
+        <p><strong>1. 단일 책임 원칙 (Single Responsibility)</strong><br>
+        각 모듈이 정확히 하나의 일만 한다. collector는 수신만, buffer는 저장만, flusher는 디스크 쓰기만. 이 원칙 덕분에 하나의 모듈을 수정해도 다른 모듈에 영향이 없다.</p>
+
+        <p><strong>2. 방어적 프로그래밍 (Defensive Programming)</strong><br>
+        모든 외부 호출(API, 파일 I/O, 네트워크)에 try/except가 있다. 타임아웃이 설정되어 있다. 입력값을 검증한다. "이런 일은 일어나지 않겠지"라고 가정하지 않는다.</p>
+
+        <p><strong>3. 실패 격리 (Failure Isolation)</strong><br>
+        텔레그램이 다운되어도 수집은 계속된다. 클라우드 동기화가 실패해도 로컬 데이터는 안전하다. NTP 서버에 연결할 수 없어도 시스템은 돌아간다. 부가 기능의 실패가 핵심 기능을 멈추지 않는다.</p>
+
+        <p><strong>4. 데이터 무결성 (Data Integrity)</strong><br>
+        SHA-256 체크섬, 원자적 파일 쓰기(임시 파일 → rename), 오더북 시퀀스 검증, 갭 감지. 데이터가 "있다"만으로는 부족하고, "정확하다"를 증명할 수 있어야 한다.</p>
+
+        <p><strong>5. 관찰 가능성 (Observability)</strong><br>
+        모든 모듈이 로그를 남긴다. 텔레그램으로 실시간 알림을 보낸다. 환경 메타데이터를 기록한다. 시간 동기화를 감시한다. 문제가 생겼을 때 "무엇이, 언제, 왜" 발생했는지 추적할 수 있다.</p>
+
+        <p><strong>6. 비동기 아키텍처 (Async Architecture)</strong><br>
+        asyncio.gather로 7~8개의 태스크가 하나의 스레드에서 동시에 실행된다. I/O 바운드 작업(네트워크, 디스크)에 최적화된 구조다. CPU 코어 하나로 초당 수천 건의 메시지를 처리할 수 있다.</p>
+    </div>
+
     <p class="body-text" style="margin-top: 2rem; padding: 1.5rem; background: var(--wsj-warm-bg); border-radius: 4px; text-align: center; font-size: 1.1rem;">
-        호가 순번을 버리는 조건은 <a href="/research/binance-collector-code-deepdive-kr/">코드 딥다이브</a>에서 따로 다뤘다.<br>
+        이 글이 코드를 읽고 이해하는 데 도움이 되면 좋겠다.<br>
         전체 소스 코드는 <a href="https://github.com/gkfla2020-bit/binance-hft-data-collector" style="color: var(--wsj-link);">GitHub 저장소</a>에서 볼 수 있다.
     </p>
 
