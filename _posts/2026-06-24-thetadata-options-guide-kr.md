@@ -1,13 +1,13 @@
 ---
 layout: post
-title: "옵션 데이터 가이드 — 처음 보는 사람도 분석 시작할 수 있게"
+title: "옵션 체인의 한 줄 읽기: 종가와 내재변동성은 다른 숫자다"
 date: 2026-10-16 14:00:00
 permalink: /research/thetadata-options-guide-kr/
 categories: [research, options, derivatives]
 tags: [options, theta, iv, greeks, beginner, finance]
 toc: true
 toc_sticky: true
-description: "옵션 기초부터 ThetaData 46개 컬럼(그릭스·IV 포함) 해석까지 단계별로 설명하는 입문 가이드. 거래 경험이 없어도 옵션 데이터를 읽고 분석을 시작할 수 있게 구성했다."
+description: "만기·행사가·콜풋으로 계약을 찾고 매수·매도 호가와 기초자산 시각을 확인한다. 30일 ATM IV를 실현변동성과 비교할 때 기간을 맞추는 법."
 ---
 
 <style>
@@ -70,14 +70,11 @@ description: "옵션 기초부터 ThetaData 46개 컬럼(그릭스·IV 포함) �
         <span class="date-line">June 24, 2026</span>
     </div>
 
-    <h1 class="headline">옵션 데이터 가이드<br>처음 보는 사람도 분석 시작할 수 있게</h1>
-    <p class="deck">"이 컬럼이 대체 뭔데?" 라는 질문에 대한 완전한 답변.<br>옵션을 한 번도 거래해 본 적 없어도 데이터를 읽고 해석할 수 있도록 단계별로 설명한다.</p>
+    <p class="deck">46개 열 중 처음 볼 것은 그릭스가 아니라, 어느 계약의 몇 시 가격인지다.</p>
 
     <div class="abstract">
-        <div class="abstract-title">이 글의 목표</div>
-        <p class="body-text" style="margin-bottom:0;">
-        ThetaData에서 받은 옵션 데이터에는 한 행마다 46개의 컬럼이 있다. <code>delta</code>, <code>vega</code>, <code>vanna</code>, <code>charm</code>, <code>vomma</code>... 처음 보면 외계어다. 이 글은 옵션이 무엇인지부터 시작해서, 그 46개 컬럼이 각각 무엇을 의미하는지, 어떻게 분석에 쓰는지를 <strong>비유와 단계별 설명</strong>으로 풀어낸다. 옵션 거래 경험이 0이어도 끝까지 읽으면 옵션 데이터로 분석을 시작할 수 있다.
-        </p>
+        <div class="abstract-title">한 줄에서 출발하기</div>
+        <p class="body-text">아래 예시 체인에서 행사가 600인 콜의 종가는 8.50, 내재변동성은 0.15다. 앞은 옵션의 가격이고 뒤는 그 가격에 맞도록 모형에서 역산한 연율 15%다. 서로 다른 날의 0.15와 0.20을 비교하기 전에 만기까지 남은 날과 기초자산 가격을 확인해야 한다. 한 계약이 비싸졌는지, 애초에 다른 계약을 꺼냈는지가 갈리는 자리다.</p>
     </div>
 
     <h2 class="section-header">먼저, 옵션이란 무엇인가</h2>
@@ -159,18 +156,18 @@ description: "옵션 기초부터 ThetaData 46개 컬럼(그릭스·IV 포함) �
         <div class="formula-note">→ S, K, T, r, 가격은 다 알고 있으니, 거꾸로 IV를 풀어낼 수 있다.<br>→ "시장이 미래에 예상하는 변동성" = IV</div>
     </div>
 
-    <p class="body-text">IV는 옵션 분석의 알파이자 오메가다. 다음을 IV로 측정한다.</p>
+    <p class="body-text">같은 종목에서도 만기와 행사가가 다르면 IV가 다르다. 아래 두 비교는 관측일을 고정하고 읽는다.</p>
 
     <div class="step-box">
         <span class="step-number">1</span>
         <span class="step-title">변동성 위험 프리미엄 (Volatility Risk Premium, VRP)</span>
-        <p class="body-text" style="margin-top:10px;">IV (시장이 예상한 변동성) − RV (실제 발생한 변동성). <strong>평균적으로 +1~2%p</strong>다. 즉 시장은 대체로 실제보다 조금 더 두려워한다. 이 차이가 옵션 매도자의 평균적 수익원이다.</p>
+        <p class="body-text" style="margin-top:10px;">오늘의 30일 IV와 이후 30일 동안 실현된 변동성(RV)을 비교하면 사후에 남은 차이를 볼 수 있다. 예를 들어 연율 20%와 16%라면 변동성 단위의 차이는 4%포인트다. 분산 단위의 차이는 0.20² − 0.16²로 계산한다. 이 값이 곧 옵션 매도 수익률은 아니다. 전날까지의 30일 RV를 쓰면 과거와의 비교이고 이후 결과의 검증은 아니다.</p>
     </div>
 
     <div class="step-box">
         <span class="step-number">2</span>
         <span class="step-title">변동성 스마일/스큐 (Volatility Smile/Skew)</span>
-        <p class="body-text" style="margin-top:10px;">같은 만기, 다른 행사가의 IV를 그래프로 그리면 <strong>OTM 풋이 OTM 콜보다 IV가 높다</strong>. 시장이 좌측 꼬리(폭락)를 더 두려워한다는 증거다.</p>
+        <p class="body-text" style="margin-top:10px;">같은 만기에서 행사가별 IV를 비교한다. 주가지수 옵션에서는 OTM 풋 쪽이 비싼 형태가 자주 관측되지만, 종목과 날짜에 따라 모양이 달라진다. 비교할 때는 기준 행사가와 호가 시각을 맞춘다.</p>
     </div>
 
     <div class="step-box">
@@ -192,7 +189,7 @@ description: "옵션 기초부터 ThetaData 46개 컬럼(그릭스·IV 포함) �
 
     <p class="body-text">한 종목, 하루치 옵션 데이터는 <strong>체인 표</strong> 형태로 저장된다. 같은 만기 안의 모든 행사가가 한 표에 들어간다.</p>
 
-    <div class="code-block"><span class="code-cm">SPY · 2025-12-19 만기 · 2025-08-15 관측</span>
+    <div class="code-block"><span class="code-cm">읽는 법을 위한 예시 체인 · SPY · 만기 2025-12-19 · 관측일 2025-08-15</span>
 
 행사가     콜 close   콜 IV    풋 close   풋 IV    OI(콜)   OI(풋)
 -----      ------     ------   ------     ------   ------   ------
@@ -202,13 +199,13 @@ description: "옵션 기초부터 ThetaData 46개 컬럼(그릭스·IV 포함) �
 610        3.20       0.14     8.40       0.22      2,109   1,876
 620        0.85       0.13     16.10      0.21        987     654</div>
 
-    <p class="body-text">하루에 한 종목 × 만기 수십 개 × 행사가 수십 개 = 수천 행. 1년치면 수십~수백만 행이 된다.</p>
+    <p class="body-text">행사가 600에서 콜 IV는 0.15, 풋 IV는 0.24다. 차이가 보인다고 곧바로 어느 쪽이 싸다고 말할 수 없다. 마지막 체결 시각이 다른지, 같은 시각의 매수·매도 호가 간격이 얼마나 넓었는지부터 본다. 위 표는 열을 읽는 예시이지 실행 가능한 양방향 호가가 아니다.</p>
 
     <h2 class="section-header">그릭스 (Greeks) — 옵션 가격의 민감도</h2>
 
     <p class="body-text">옵션 가격이 다섯 요소(S, K, T, σ, r)에 따라 변하는 정도를 측정한 게 <strong>그릭스</strong>다. 그리스 문자에서 이름을 따서 그릭스라고 부른다(vega만은 그리스 문자가 아니다).</p>
 
-    <div class="subsection">1차 그릭스 (필수 5개)</div>
+    <div class="subsection">자주 쓰는 그릭스: 1차 민감도와 2차 민감도(감마)</div>
 
     <div class="step-box">
         <span class="step-number">Δ</span>
@@ -219,13 +216,13 @@ description: "옵션 기초부터 ThetaData 46개 컬럼(그릭스·IV 포함) �
     <div class="step-box">
         <span class="step-number">Γ</span>
         <span class="step-title">gamma — delta의 변화율</span>
-        <p class="body-text" style="margin-top:10px;">기초자산이 1달러 움직일 때 delta가 얼마나 변하는지 나타낸다. <strong>ATM이면서 만기가 임박하면 급격히 커진다.</strong> 0DTE 옵션은 gamma가 매우 커서 위험하다.</p>
+        <p class="body-text" style="margin-top:10px;">감마는 기초자산 가격에 대한 옵션 가격의 2차 민감도다. 다른 조건이 같을 때 기초자산이 1달러 움직이면 델타가 대략 얼마나 변할지 보여 준다. 특히 만기가 가까운 ATM 옵션에서는 델타가 빠르게 변할 수 있다.</p>
     </div>
 
     <div class="step-box">
         <span class="step-number">Θ</span>
         <span class="step-title">theta — 시간 가치 소멸</span>
-        <p class="body-text" style="margin-top:10px;">하루가 지날 때 옵션 가격이 얼마나 줄어드는지 나타낸다(대개 음수). <strong>옵션 매도자의 수익원</strong>이 바로 이 theta다. 매도자는 매일 시간 가치를 가져간다.</p>
+        <p class="body-text" style="margin-top:10px;">다른 조건을 고정하고 시간이 하루 지났을 때의 이론가격 변화를 나타낸다. 실제 하루 손익에는 기초자산과 IV의 움직임도 들어간다. 매도 포지션의 세타가 양수라고 해서 매일 수익이 나는 것은 아니다.</p>
     </div>
 
     <div class="step-box">
@@ -295,7 +292,7 @@ OI = 그 시점 미청산 계약 총량</div>
         <tr><td><strong>식별자</strong></td><td class="mono">symbol, expiration, strike, right, timestamp, _date</td><td>이 행이 가리키는 옵션</td></tr>
         <tr><td><strong>OHLC</strong></td><td class="mono">open, high, low, close, volume, count</td><td>그 옵션의 그 날 가격 변동</td></tr>
         <tr><td><strong>호가</strong></td><td class="mono">bid, ask, bid_size, ask_size, bid_exchange, ask_exchange, bid_condition, ask_condition</td><td>종가 시점 매수/매도 호가</td></tr>
-        <tr><td><strong>1차 그릭스</strong></td><td class="mono">delta, gamma, theta, vega, rho</td><td>가격 민감도 5종</td></tr>
+        <tr><td><strong>주요 그릭스</strong></td><td class="mono">delta, gamma, theta, vega, rho</td><td>가격 민감도 5종</td></tr>
         <tr><td><strong>고차 그릭스</strong></td><td class="mono">vanna, charm, vomma, veta, vera, speed, zomma, color, ultima, epsilon, lambda</td><td>2-3차 민감도</td></tr>
         <tr><td><strong>BSM 보조</strong></td><td class="mono">d1, d2, dual_delta, dual_gamma</td><td>BSM 공식 중간 결과</td></tr>
         <tr><td><strong>IV</strong></td><td class="mono">implied_vol, iv_error</td><td>내재변동성 + 수렴 오차</td></tr>
@@ -311,16 +308,16 @@ OI = 그 시점 미청산 계약 총량</div>
 
     <table class="data-table">
         <tr><th>#</th><th>주제</th><th>핵심 변수</th></tr>
-        <tr><td>1</td><td>변동성 위험 프리미엄 (VRP) 측정</td><td>30D ATM IV − 30D 후행 RV</td></tr>
+        <tr><td>1</td><td>변동성 위험 프리미엄 (VRP) 측정</td><td>30일 ATM IV와 이후 같은 기간의 연율 RV 비교(사후)</td></tr>
         <tr><td>2</td><td>변동성 스마일/스큐</td><td>OTM Put IV − OTM Call IV</td></tr>
-        <tr><td>3</td><td>기간구조 (Contango/Backwardation)</td><td>(장기 IV − 단기 IV) / 단기 IV</td></tr>
+        <tr><td>3</td><td>IV 기간구조 (단기와 장기)</td><td>(장기 IV − 단기 IV) / 단기 IV</td></tr>
     </table>
 
     <div class="subsection">B. 옵션 롤(roll) 전략</div>
 
     <table class="data-table">
         <tr><th>#</th><th>주제</th><th>핵심 변수</th></tr>
-        <tr><td>4</td><td>VXX 롤 손실 정량화</td><td>1M IV vs 2M IV 차이의 누적</td></tr>
+        <tr><td>4</td><td>VXX 옵션의 기간구조 비교</td><td>같은 날 1개월물과 2개월물 IV 차이</td></tr>
         <tr><td>5</td><td>SPY 풋 롤다운 매도 전략</td><td>theta 누적, gamma 위험</td></tr>
         <tr><td>6</td><td>캘린더 스프레드</td><td>같은 행사가 단기/장기 IV gap</td></tr>
     </table>
@@ -357,7 +354,7 @@ df = duckdb.sql(<span class="code-str">"""
   FROM read_parquet('data/eod/SPY/_ALL_SPY.parquet')
   WHERE _date = '2025-08-15'
     AND expiration = '2025-12-19'
-    AND bid &gt; 0 AND ask &gt; 0
+    AND bid &gt; 0 AND ask &gt;= bid
   ORDER BY strike, right
 """</span>).df()</div>
 
@@ -378,7 +375,7 @@ atm_30d = spy[(spy[<span class="code-str">'dte'</span>].between(<span class="cod
 daily_iv = atm_30d.groupby(<span class="code-str">'_date'</span>)[<span class="code-str">'implied_vol'</span>].mean()
 daily_iv.plot(title=<span class="code-str">'SPY 30D ATM Call IV'</span>)</div>
 
-    <div class="subsection">3. VXX 변동성 기간구조 (롤 손실)</div>
+    <div class="subsection">3. VXX 옵션의 기간구조 (선물 롤 손익과 구분)</div>
 
     <div class="code-block">vxx = pd.read_parquet(<span class="code-str">'data/eod/VXX/_ALL_VXX.parquet'</span>)
 vxx[<span class="code-str">'_date'</span>] = pd.to_datetime(vxx[<span class="code-str">'_date'</span>])
@@ -392,32 +389,23 @@ atm = vxx[(vxx[<span class="code-str">'right'</span>]==<span class="code-str">'C
 front = atm[atm[<span class="code-str">'dte'</span>].between(<span class="code-num">20</span>, <span class="code-num">35</span>)].groupby(<span class="code-str">'_date'</span>)[<span class="code-str">'implied_vol'</span>].mean()
 back  = atm[atm[<span class="code-str">'dte'</span>].between(<span class="code-num">50</span>, <span class="code-num">70</span>)].groupby(<span class="code-str">'_date'</span>)[<span class="code-str">'implied_vol'</span>].mean()
 
-contango = (back - front) / front
-contango.plot(title=<span class="code-str">'VXX term structure: (back - front) / front'</span>)</div>
+iv_slope = (back - front) / front
+iv_slope.plot(title=<span class="code-str">'VXX term structure: (back - front) / front'</span>)</div>
 
     <h2 class="section-header">학술 연구에 쓸 때 — 데이터 신뢰도</h2>
 
     <div class="callout-orange" style="background: #fff3e0; border: 1px solid var(--wsj-orange); padding: 20px 25px; margin: 25px 0;">
         <p class="body-text" style="margin-bottom:0;">
         ThetaData는 <strong>OPRA(Options Price Reporting Authority)</strong>의 정식 라이선스를 받은 업체다. OPRA는 미국 SEC가 옵션거래소들에 통합 호가 보고를 의무화하면서 만들어진 공식 데이터 채널이다.<br><br>
-        즉, OptionMetrics(Wharton WRDS), Bloomberg, Refinitiv가 쓰는 <strong>같은 OPRA 원천</strong>을 우리도 쓴다. 원천 데이터의 신뢰도만 놓고 보면 학술 연구에 쓰기에 충분하다.
+        어느 거래소에서 호가를 모았는지와 IV를 어떻게 계산했는지는 다른 문제다. 기초자산의 관측 시각과 금리·배당 가정이 다르면 같은 호가에서도 다른 IV가 나온다. 연구에 사용한 피드와 처리 방법을 기록해 둔다.
         </p>
     </div>
 
     <div class="conclusion-box">
-        <h2 class="section-header">정리</h2>
-        <p class="body-text">
-        옵션은 미래의 권리이고, 그 가격은 5가지 요소(S, K, T, σ, r)로 결정된다. 그중 σ가 가장 중요하고, 시장 가격에서 거꾸로 σ를 풀어낸 게 <strong>IV(내재변동성)</strong>다.
-        </p>
-        <p class="body-text">
-        그릭스는 옵션 가격이 5요소 변화에 얼마나 민감한지를 측정한 도구다. 1차 그릭스 5개(Δ Γ Θ Vega ρ)만 알아도 대부분의 분석이 가능하다.
-        </p>
-        <p class="body-text">
-        EOD 데이터는 인트라데이 마이크로구조를 못 본다는 한계가 있지만, <strong>VRP, 기간구조, 롤 손실, 횡단면 비교</strong> 같은 일반적 변동성 연구에는 충분하다.
-        </p>
-        <p class="body-text" style="color:white;">
-        <strong>다음 글</strong>에서는 이 데이터를 실제로 받아서 저장하는 운영 가이드—Theta Terminal 설치, REST API 호출, Parquet 아카이빙, 이어받기 정책—를 다룬다.
-        </p>
+        <h2 class="section-header">30일 ATM IV를 차트에 올리기 전에</h2>
+        <p class="body-text">위 코드는 만기까지 25~35일, 행사가가 기초자산 가격의 99~101%인 콜을 하루치씩 평균한다. 같은 날 후보가 두 만기에 몰리면 한 만기가 평균에서 더 큰 비중을 차지한다. 매일 정확히 30일 남은 단일 계약의 시계열과는 다르다. 하루에 몇 계약이 남았는지 함께 그려 두면 값이 튄 날을 다시 찾기 쉽다.</p>
+        <p class="body-text">옵션 IV의 만기 차이만으로 VXX가 선물을 교체하면서 낸 손익을 계산할 수는 없다. 그 질문에는 기초 지수가 사용한 선물 가격과 교체 비중이 필요하다. 지금 가진 열만으로 답할 수 있는 질문은 같은 날 단기 옵션과 장기 옵션의 가격에 반영된 변동성이 얼마나 달랐느냐는 것이다.</p>
+        <p class="body-text"><a href="/research/thetadata-archive-pipeline-kr/">다음 글: 그릭스 파일과 미결제약정 파일이 같은 계약을 가리키는지 확인하기</a> · <a href="https://thetadata.net/docs/">ThetaData 공식 문서</a></p>
     </div>
 
 </div>

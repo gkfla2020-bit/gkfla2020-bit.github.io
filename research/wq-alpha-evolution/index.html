@@ -13,7 +13,7 @@ title: "WQ BRAIN Alpha Evolution"
     
     <meta property="og:type" content="article">
     <meta property="og:title" content="Genetic Algorithm-Based Alpha Auto-Discovery on WorldQuant BRAIN">
-    <meta property="og:description" content="7-Round Island Model GP with SHADE, MAP-Elites, ε-Lexicase Selection for automated alpha generation.">
+    <meta property="og:description" content="거래 신호 하나가 네 집단과 일곱 라운드를 지나가는 과정. 비슷한 수식의 중복, 표본 내 점수, 중단 후 복구 가능한 기록을 구별한다.">
     <meta property="og:url" content="https://gkfla2020-bit.github.io/research/wq-alpha-evolution/">
     <meta property="og:image" content="https://gkfla2020-bit.github.io/assets/og-card.png">
     <meta property="og:image:secure_url" content="https://gkfla2020-bit.github.io/assets/og-card.png">
@@ -24,7 +24,7 @@ title: "WQ BRAIN Alpha Evolution"
     <meta property="og:locale" content="ko_KR">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="WQ BRAIN Alpha Auto-Discovery System">
-    <meta name="twitter:description" content="Island Model GP + SHADE + MAP-Elites + ε-Lexicase for BRAIN alpha search">
+    <meta name="twitter:description" content="거래 신호 하나가 네 집단과 일곱 라운드를 지나가는 과정. 비슷한 수식의 중복, 표본 내 점수, 중단 후 복구 가능한 기록을 구별한다.">
     <meta name="twitter:image" content="https://gkfla2020-bit.github.io/assets/og-card.png">
     <meta property="kakao:image" content="https://gkfla2020-bit.github.io/assets/og-card.png">
     
@@ -266,8 +266,9 @@ title: "WQ BRAIN Alpha Evolution"
 </div>
 
 <div class="abstract">
-    <div class="abstract-title">Abstract</div>
-    본 글은 WorldQuant BRAIN 플랫폼의 International Quant Championship(IQC) 및 컨설턴트 프로그램을 위한 완전 자동 알파 탐색 시스템의 설계와 구현을 기술한다. 시스템은 7라운드 진화 전략을 통해 FastExpression 기반 알파 수식을 자동 생성·시뮬레이션·제출하며, Island Model(4섬, Ring Topology 이주), ε-Lexicase Selection, SHADE 적응형 DE 파라미터 제어(H=15, Lehmer Mean), MAP-Elites 품질-다양성 아카이브(10×5 그리드), UCB1 기반 적응형 연산자 선택(8개 연산자) 등 최신 진화 연산 기법을 통합한다. v5.5에서는 BRAIN API의 REGULAR language 지원 중단에 대응하여 멀티라인 수식을 완전 비활성화하고, LLM 프롬프트를 전면 개편하였다. v5.6에서는 IS Check 친화성 평가 함수(<code>_is_check_friendliness</code>)를 도입하여 sign() 루트 패턴과 단일 필드 의존 수식에 페널티를 부여하였다. v5.7에서는 sign() 연산자를 5계층 차단 체계로 완전 제거하고, 비USA 리전 차단 필드를 체계화하였다. v5.8에서는 Fama-French, AQR, Novy-Marx, Hou-Xue-Zhang 등 학술 논문 기반 25개 고품질 팩터 전략을 5배 가중으로 추가하여 전략 풀을 226개로 확대하고, AST의 group_op 렌더링 버그를 수정하였다.
+    <div class="abstract-title">설계 노트</div>
+    <p>종가의 5일 변화를 순위로 매기는 식과 6일 변화를 쓰는 식은 코드상 다른 후보다. 그런데 두 식이 늘 같은 주식을 고른다면 둘을 함께 들고 있어도 얻는 게 적다. 이 탐색기의 어려운 부분은 식을 많이 만드는 일보다 같은 거래를 하는 식을 몇 번이나 다시 평가하고 있는지 알아보는 일이다.</p>
+    <p>첫 라운드는 후보 200개를 네 집단으로 나눠 출발한다. 한쪽은 새 식을 만들고 다른 쪽은 점수가 높았던 식을 조금씩 바꾼다. 아래에는 어떤 후보가 점수를 얻고, 무엇이 다음 라운드에 남고, 실행이 중단됐을 때 어디부터 다시 시작하는지 적었다. 플랫폼 점수는 후보를 선별한 기록이지 실제 매매 수익률은 아니다.</p>
 </div>
 
 <div class="keywords">
@@ -277,7 +278,7 @@ title: "WQ BRAIN Alpha Evolution"
 <!-- 1. System Architecture -->
 <h2>1. 시스템 아키텍처</h2>
 
-<p>시스템은 12개의 핵심 모듈과 1개의 외부 라이브러리로 구성된다. 각 모듈은 단일 책임 원칙에 따라 분리되어 있으며, <code>EvolutionEngine</code>이 중앙 오케스트레이터 역할을 한다. 아래 링크를 통해 전체 시스템의 모듈 의존성, 실행 파이프라인, 세대 루프, 알고리즘 상세, 7라운드 전략, 데이터 플로우를 포함하는 12개 섹션의 종합 구조도를 확인할 수 있다.</p>
+<p>수식 하나를 따라가면 아래 구조도를 읽기 쉽다. <code>alpha_ast.py</code>에서 입력 필드와 연산자를 조립하고, <code>brain_api.py</code>가 플랫폼 시뮬레이션을 요청한다. 결과를 받은 <code>evaluator.py</code>가 후보를 비교하면 <code>evolution.py</code>가 다음 세대를 고른다. 수식이 문법 검사를 통과한 시점과 수익률 시계열을 얻은 시점은 별개다.</p>
 
 <!-- Full System Architecture (link to standalone page) -->
 <div style="margin:25px 0 30px;border:1px solid #e0e4ea;border-radius:8px;background:#fafbfd;padding:20px 24px;text-align:center;">
@@ -582,6 +583,7 @@ title: "WQ BRAIN Alpha Evolution"
 </div>
 
 <h3>6.2 IS Check 기준</h3>
+<p>이 표는 글에 기록한 버전의 표본 내 선별 기준이다. 후보를 많이 시험할수록 우연히 높은 점수를 낸 식도 늘어난다. 예를 들어 5일과 6일 창을 같은 기간에서 겨뤄 더 좋은 쪽을 골랐다면, 그 기간을 다시 보여 주는 것으로 그 선택을 검증할 수 없다. 먼저 식과 설정을 고정하고, 선택에 쓰지 않은 기간의 회전율·비용 차감 손익과 기존 후보와의 수익률 상관을 봐야 한다.</p>
 
 <table>
 <caption>표 8: IS Check 기준값</caption>
@@ -711,6 +713,7 @@ title: "WQ BRAIN Alpha Evolution"
 <p>복원 과정에서 동일 수식의 중복은 expression 문자열 비교로 제거된다. 명예의 전당은 IQC 점수 기준 상위 100개만 유지하며, 파레토 아카이브에는 score > 2.0인 개체만 추가된다.</p>
 
 <h3>8.4 세션 중단 시 보존/유실 분석</h3>
+<p>3라운드 5세대 한가운데서 실행이 멈췄다고 하자. 마지막으로 끝난 4세대까지의 명예의 전당은 복원할 수 있지만, 아직 저장하지 않은 5세대의 후보 목록까지 되살아나는 것은 아니다. 복구 후 최고 점수가 같아도 같은 탐색 경로를 재현했다는 증거가 되지 않는 이유다.</p>
 
 <p>R3 세대 5에서 세션이 만료되어 프로세스가 종료된 경우를 가정한다.</p>
 
@@ -1221,6 +1224,8 @@ save_final()                           <span class="cm"># pattern_learner/surrog
 <div class="section-divider">• • •</div>
 
 <!-- References -->
+<h2>다음 실험에서 남길 기록</h2>
+<p>서로 비슷한 수식을 얼마나 걸러 냈는지 평가하려면 최종 제출 목록만으로는 부족하다. 같은 시뮬레이션 예산을 먼저 정하고, 무작위 탐색과 이 시스템 양쪽에서 시험한 후보 수, 서로 다른 손익을 낸 후보 수, 미사용 기간의 성적을 함께 기록할 수 있다. 그래야 다음 변경이 탐색 비용을 줄였는지, 같은 표본에서 높은 숫자를 하나 더 찾았는지 구별된다.</p>
 <h2>References</h2>
 
 <div class="references">

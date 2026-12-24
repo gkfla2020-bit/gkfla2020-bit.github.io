@@ -1,13 +1,13 @@
 ---
 layout: post
-title: "바이낸스 고빈도 데이터 수집 시스템 아키텍처"
+title: "바이낸스 수집기: 3분에 모은 9,621건으로 무엇을 확인할 수 있나"
 date: 2026-09-18
 permalink: /research/binance-hft-data-collector-kr/
 categories: [research, data-engineering, private]
 tags: [binance, websocket, orderbook, high-frequency, parquet, asyncio, python]
 toc: true
 toc_sticky: true
-description: "바이낸스 WebSocket으로 오더북·체결·청산·캔들·펀딩비를 24시간 수집하는 파이프라인 아키텍처. lastUpdateId 시퀀스 검증, 이중 타임스탬프 등 연구용 데이터 무결성 설계를 다룬다."
+description: "BTC·ETH·XRP 현물의 3분 기록을 읽으며 호가 순번, 거래소 시각, 로컬 수신 시각이 답하는 질문을 구분한다."
 ---
 
 <script src="https://cdn.plot.ly/plotly-2.27.0.min.js" defer></script>
@@ -98,21 +98,11 @@ description: "바이낸스 WebSocket으로 오더북·체결·청산·캔들·�
         <span class="date-line">February 26, 2026</span>
     </div>
     
-    <h1 class="headline">바이낸스 고빈도 데이터 수집 시스템 아키텍처</h1>
-    <p class="deck">연구용 암호화폐 시장 미시구조 데이터 파이프라인:<br>Python asyncio로 오더북·체결·청산·펀딩비를 24시간 수집하는 시스템의 설계와 구현</p>
+    <p class="deck">수집기는 잘 돌았는데, 이 구간을 백테스트에 써도 될까?</p>
     
     <div class="abstract">
-        <div class="abstract-title">요약</div>
-        <p class="body-text" style="margin-bottom:0;">
-        이 글은 논문에 쓸 수 있는 수준의 암호화폐 시장 미시구조(market microstructure) 데이터를 모으려고 만든
-        실시간 데이터 파이프라인의 구조를 설명한다.
-        바이낸스 WebSocket API로 100ms 단위 오더북 diff, 집계 체결(aggTrade), 청산(forceOrder),
-        1분봉 캔들(kline), 펀딩비(funding rate)를 24시간 멈추지 않고 수집한다.
-        오더북은 바이낸스 공식 가이드라인에 따라 lastUpdateId 시퀀스를 검증하며 재구성하고,
-        시퀀스가 끊기면 스냅샷부터 다시 받는다.
-        나중에 데이터를 검증할 수 있도록 이중 타임스탬프(거래소 서버 시각 + 로컬 수신 시각),
-        SHA-256 체크섬, NTP 시간 동기화 기록도 함께 남긴다.
-        </p>
+        <div class="abstract-title">수집 기록부터</div>
+        <p class="body-text">2026년 2월 26일 10:59~11:02 UTC, 세 현물 종목에서 호가 4,977건, 집계 체결 4,635건, 확정된 1분봉 9건을 저장했다. 9,621건이라는 합계는 파일이 쓰였다는 증거다. 중간 호가를 한 번도 놓치지 않았다는 증거는 아니다. 이 글에서는 파일 한 줄에 남긴 순번과 두 시각을 따라가며 둘을 구분한다. 청산·펀딩비 수집도 설계에 포함되지만 이 3분 현물 표의 검증 대상은 아니다.</p>
     </div>
     
     <div class="key-stats">
@@ -353,7 +343,7 @@ description: "바이낸스 WebSocket으로 오더북·체결·청산·캔들·�
 
     <div class="subsection">3.2 이중 타임스탬프 (Dual Timestamp)</div>
     
-    <p class="body-text">모든 수신 데이터에는 시각이 두 개 기록된다. 하나는 바이낸스 서버에서 이벤트가 발생한 시각(event_time, 밀리초)이고, 다른 하나는 로컬 머신이 데이터를 받은 시각(recv_time, Unix timestamp)이다. 두 값의 차이(recv_time - event_time/1000)는 네트워크 레이턴시의 근삿값이므로, 시장 미시구조를 분석할 때 레이턴시를 보정하는 데 쓸 수 있다.</p>
+    <p class="body-text">아래 BTC 호가 예시의 거래소 이벤트 시각은 10:59:18.616, 로컬 수신 시각은 10:59:18.722로 차이가 106ms다. 이 106ms에는 전송 시간뿐 아니라 두 장비의 시계 차이와 수신 처리 시간도 들어갈 수 있다. 같은 레코드라도 시장 움직임을 정렬할 때와 수집기의 지연을 점검할 때 쓰는 시각이 다르다.</p>
 
     <div class="formula-box">
         <div class="formula-label">레이턴시 추정</div>
@@ -431,7 +421,7 @@ description: "바이낸스 WebSocket으로 오더북·체결·청산·캔들·�
         <tr style="font-weight:700; border-top:2px solid #111;"><td>합계</td><td class="num">4,977</td><td class="num">4,635</td><td class="num">9</td><td class="num">9,621</td></tr>
     </table>
 
-    <p class="body-text">3분 동안 레코드 9,621건이 수집됐다. 체결 건수는 BTC가 2,922건으로 가장 많았는데, BTC 거래가 가장 활발하기 때문이다. 오더북 스냅샷은 100ms마다 들어오므로 3분간 이론상 최대 1,800건이다. BTC 실측값은 1,796건으로 수신율이 99.8%였다. 캔들은 확정된 1분봉만 기록하므로 심볼마다 정확히 3건씩 쌓였다.</p>
+    <p class="body-text">BTC 호가 1,796건을 180초로 나누면 초당 약 10건이다. 100ms는 변경 메시지의 갱신 간격이지, 세 분 동안 반드시 받아야 할 1,800장의 독립 스냅샷을 뜻하지 않는다. 그래서 1,796/1,800으로 패킷 수신율을 계산하지 않는다. 누락 여부는 거래소가 보낸 업데이트의 시작·끝 번호와 재연결 로그로 따로 본다.</p>
 
     <div class="chart-section">
         <div class="chart-title">BTC/USDT Orderbook Spread — Last 3 Snapshots</div>
@@ -676,12 +666,9 @@ description: "바이낸스 WebSocket으로 오더북·체결·청산·캔들·�
     </div>
 
     <div class="conclusion-box">
-        <h2 class="section-header">XI. 결론</h2>
-        <p class="body-text">이 시스템은 연구용 암호화폐 시장 미시구조 데이터를 모으려고 만들었다. Python asyncio 기반 단일 프로세스 구조라 구형 PC에서도 24시간 쉬지 않고 돌릴 수 있다. 오더북은 바이낸스 공식 가이드라인대로 시퀀스를 검증하며 재구성하고, 갭이 생기면 스냅샷부터 다시 받는다.</p>
-
-        <p class="body-text">이중 타임스탬프, SHA-256 체크섬, NTP 동기화 모니터링, 환경 메타데이터를 함께 기록해 논문에서 데이터 무결성을 입증할 근거를 남긴다. 정확성 속성(correctness property) 16개와 자동화된 테스트 107개로 시스템을 검증했다.</p>
-
-        <p class="body-text">rclone 클라우드 동기화와 7일 로컬 보관 정책 덕분에 3개월 이상 수집해도 로컬 디스크가 가득 차지 않는다. 텔레그램 알림으로 원격에서도 시스템 상태를 실시간으로 확인할 수 있다.</p>
+        <h2 class="section-header">XI. 이 기록을 연구 데이터로 쓰려면</h2>
+        <p class="body-text">호가 번호가 끊긴 뒤 새 스냅샷을 받으면 그 순간부터 장부를 다시 만들 수 있다. 끊긴 동안의 주문 순서는 복구되지 않는다. 그 구간을 포함해 체결을 모의하면 실제로 있었는지 모르는 유동성에 주문을 채우게 된다. 이런 구간은 별도로 표시해 제외한 경우와 포함한 경우를 비교해야 한다.</p>
+        <p class="body-text">파일이 나중에도 같은지는 체크섬으로, 거래소 메시지가 이어졌는지는 순번으로, 예상한 시간대가 비었는지는 시각으로 확인한다. 3분 수집 표와 단위 테스트가 각각 뒷받침하는 범위도 여기까지다. 호가를 연결하는 기준은 <a href="https://github.com/binance/binance-spot-api-docs/blob/master/web-socket-streams.md#how-to-manage-a-local-order-book-correctly">바이낸스 현물 스트림 명세</a>에서 대조할 수 있다.</p>
     </div>
     
     <h2 class="section-header">XII. 기술 스택</h2>

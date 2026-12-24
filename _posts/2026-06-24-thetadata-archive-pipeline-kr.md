@@ -1,13 +1,13 @@
 ---
 layout: post
-title: "ThetaData 옵션 아카이빙 파이프라인 — 운영 가이드"
+title: "SPY 옵션 432행을 받았는데 왜 다시 열어볼까: ThetaData 아카이브"
 date: 2026-10-23 16:00:00
 permalink: /research/thetadata-archive-pipeline-kr/
 categories: [research, data-engineering]
 tags: [thetadata, options, parquet, python, rest-api, archiving]
 toc: true
 toc_sticky: true
-description: "ThetaData 옵션 데이터 아카이빙 운영 가이드. Theta Terminal 로컬 셋업부터 v3 REST API 주의점, Parquet 영구 보관 파이프라인까지 순서대로 정리했다."
+description: "매니페스트의 greeks_eod·open_interest·merged 예시로 API 성공, 계약 키 일치, Parquet 저장 완료를 구분한다."
 ---
 
 <style>
@@ -70,31 +70,15 @@ description: "ThetaData 옵션 데이터 아카이빙 운영 가이드. Theta Te
         <span class="date-line">June 24, 2026</span>
     </div>
 
-    <h1 class="headline">ThetaData 옵션 아카이빙 파이프라인<br>운영 가이드</h1>
-    <p class="deck">결제하고 키까지 받았는데 어디서부터 시작해야 할지 모르는 사람을 위한 글이다.<br>로컬 Terminal 설정부터 Parquet 영구 보관까지 한 번에 정리한다.</p>
+    <p class="deck">다운로드를 다시 시작할 때 기준이 되는 건 마지막 응답보다 마지막으로 검증한 만기다.</p>
 
     <div class="abstract">
-        <div class="abstract-title">이 글의 목표</div>
-        <p class="body-text" style="margin-bottom:0;">
-        ThetaData(https://www.thetadata.net)는 OPRA 라이선스를 받은 옵션 데이터 업체다. 결제하면 API 키가 나오지만 그걸로 끝이 아니다. <strong>로컬에 Java 기반 프록시(Theta Terminal)를 띄워야 REST API가 동작</strong>한다. 게다가 v3 API는 v2와 엔드포인트, 응답 형식, 쿼리 파라미터가 모두 다르다. 이 글은 그 함정을 피해 가는 운영 방법을 정리한다. 옵션이 무엇인지 모른다면 <a href="/research/thetadata-options-guide-kr/">옵션 데이터 가이드</a>를 먼저 읽기를 권한다.
-        </p>
+        <div class="abstract-title">완료 표시는 어디에서 남기나</div>
+        <p class="body-text">아래 작업 장부 예시에는 SPY 2025년 8월 15일 만기가 세 번 나온다. 그릭스 432행, 미결제약정 432행, 병합본 432행이다. 첫 두 요청이 성공한 뒤 프로그램이 멈췄다면 같은 자료를 전부 다시 받을 필요는 없다. 반대로 두 입력의 행 수가 같다는 이유로 결과가 완성됐다고 표시해도 안 된다. 만기 하나를 어디서 이어받고 무엇을 대조하는지 살펴보자.</p>
     </div>
 
-    <h2 class="section-header">전체 그림 — 30초 요약</h2>
-
-    <div class="analogy-box">
-        <div class="analogy-label">🔌 비유: 케이블 회사 셋톱박스</div>
-        <div class="analogy-text">
-            ThetaData는 케이블 방송 회사다. 결제하면 채널 시청권을 주지만, 시청하려면 집에 셋톱박스를 설치해야 한다.<br><br>
-            • <strong>케이블 회사</strong> = ThetaData (OPRA 데이터 보유)<br>
-            • <strong>시청권</strong> = 구독 (STANDARD 등)<br>
-            • <strong>셋톱박스</strong> = ThetaTerminal.jar (로컬에 띄움)<br>
-            • <strong>TV</strong> = 우리 Python 코드 (REST API 호출)<br>
-            • <strong>녹화기</strong> = Parquet 아카이브<br><br>
-            셋톱박스가 꺼지면 TV 화면이 까맣게 되듯, Terminal이 죽으면 모든 API 호출이 실패한다.
-        </div>
-    </div>
-
+    <h2 class="section-header">요청이 도착하는 곳과 결과가 남는 곳</h2>
+    <p class="body-text">이 구성에서 분석 코드는 로컬 Theta Terminal에 요청한다. Terminal이 응답을 반환한 시점에는 아직 디스크에 저장된 것이 없다. 만기별 파일과 장부는 그 뒤에 생긴다. 연결 확인, 다운로드, 검증을 나눠야 오류가 난 단계만 다시 실행할 수 있다. 설치와 요금제별 한도는 <a href="https://thetadata.net/docs/">ThetaData 공식 문서</a>에서 사용하는 버전에 맞춰 확인한다.</p>
     <h2 class="section-header">아키텍처 한 장</h2>
 
     <div class="code-block">┌─────────────────┐
@@ -268,7 +252,7 @@ BASE = <span class="code-str">"http://127.0.0.1:25503"</span>
 
     <h2 class="section-header">Step 5. 동시성 — 만기 단위 병렬</h2>
 
-    <p class="body-text">STANDARD 구독은 <strong>동시 요청 4개</strong>까지 허용한다. 5개째를 보내면 HTTP 429가 돌아온다.</p>
+    <p class="body-text">이 작업은 동시 요청 4개로 설정했다. 허용량은 구독과 버전에 따라 확인해야 하며 이 숫자를 보편적인 한도로 쓰지 않는다.</p>
 
     <div class="warning-box">
         <div class="warning-label">⚠️ 종목 직렬 vs 만기 병렬</div>
@@ -337,7 +321,7 @@ jobs = []
     <div class="step-box">
         <span class="step-number">방법 1</span>
         <span class="step-title">파일 존재 여부로 스킵 (간단)</span>
-        <p class="body-text" style="margin-top:10px;"><code>data/eod/SPY/SPY_20250619.parquet</code>가 있으면 그 만기는 이미 받은 것이므로 건너뛴다.</p>
+        <p class="body-text" style="margin-top:10px;"><code>data/eod/SPY/SPY_20250619.parquet</code>가 있으면 중복 다운로드를 줄일 후보로 삼는다. 파일 이름만으로 행 수나 병합 완료 여부까지 확인할 수는 없다.</p>
     </div>
 
     <div class="step-box">
@@ -348,7 +332,7 @@ jobs = []
 SPY,2025-08-15,greeks_eod,ok,432,0,,2026-06-22T...,2026-06-22T...,
 SPY,2025-08-15,open_interest,ok,432,0,,...
 SPY,2025-08-15,merged,ok,432,83410,/path/SPY_20250815.parquet,...</div>
-        <p class="body-text">세 항목이 모두 ok면 그 만기는 완료다. "SPY 9월 만기 중 실패한 것은?" 같은 조회도 할 수 있다.</p>
+        <p class="body-text">세 항목이 모두 ok여도 파일을 다시 열어 본다. 날짜·심볼·만기·행사가·콜풋을 계약별 관측 키로 잡고 각 입력에만 남은 키와 중복 키를 센다. 서로 다른 계약 하나씩이 빠져도 총 432행은 같을 수 있다. 공급 시각이 다른 OI는 그 시각도 따로 보존한다.</p>
     </div>
 
     <h2 class="section-header">Step 9. 검증·복구 — verify_archive.py</h2>
@@ -373,19 +357,17 @@ SPY,2025-08-15,merged,ok,432,83410,/path/SPY_20250815.parquet,...</div>
 
     <p class="body-text"><code>daily_increment.py</code>는 어제 ET 날짜를 자동 계산해서 SYMBOLS 전 종목의 그날 데이터만 받는다. 이미 받았으면 스킵.</p>
 
-    <h2 class="section-header">함정 모음 — 우리가 직접 부딪힌 것</h2>
+    <h2 class="section-header">응답이 늦거나 비었을 때</h2>
 
     <div class="warning-box">
-        <div class="warning-label">⚠️ 1. HTTP 429 누적 카운터</div>
-        <p class="body-text" style="margin-bottom:0;">
-        STANDARD 구독에는 동시 4개 제한 외에 <strong>시간당 누적 호출량 한도</strong>도 있는 듯하다. 24시간 동안 재시도를 폭주시킨 뒤에는 1~2시간 내내 429가 돌아왔다. <strong>해법</strong>: Terminal을 재시작하면 카운터가 초기화되는 경우가 많았다. 그래도 안 되면 1시간 쉰다.
-        </p>
+        <div class="warning-label">HTTP 429를 받았을 때</div>
+        <p class="body-text" style="margin-bottom:0;">429만 보고 일별·시간당 한도를 역산할 수는 없다. 새 요청을 멈추고, 서버가 제시한 대기 시간이 있으면 따른다. 재시도 횟수를 제한하고 남은 만기는 장부에 보류로 남긴다. 완료된 요청을 다시 보내는 것은 복구가 아니다.</p>
     </div>
 
     <div class="warning-box">
-        <div class="warning-label">⚠️ 2. SPY 0DTE 만기는 무겁다</div>
+        <div class="warning-label">⚠️ 2. 하나의 SPY 만기에도 여러 거래일이 담긴다</div>
         <p class="body-text" style="margin-bottom:0;">
-        SPY는 매일 만기(0DTE) 옵션이 있고, 행사가가 매우 촘촘하다(1달러 단위). 만기 하나에 행사가 수천 개 × 거래일 수백 일이 쌓인다. 만기 하나를 받는 데 3~4분, 다른 ETF의 30배 가까이 걸리므로 시간 예산을 짤 때 고려해야 한다.
+        0DTE는 관측일과 만기일이 같은 행을 가리킨다. 한 만기의 과거 이력을 받으면 만기까지 며칠이나 몇 달 남았을 때의 행도 함께 담긴다. 만기 하나에 행사가 수천 개 × 거래일 수백 일이 쌓인다. 만기 하나를 받는 데 3~4분, 다른 ETF의 30배 가까이 걸리므로 시간 예산을 짤 때 고려해야 한다.
         </p>
     </div>
 
@@ -417,9 +399,9 @@ SPY,2025-08-15,merged,ok,432,83410,/path/SPY_20250815.parquet,...</div>
 
     <table class="data-table">
         <tr><th>작업</th><th>시간</th><th>비고</th></tr>
-        <tr><td>SPY 1만기 (2025년 0DTE)</td><td>~3분</td><td>365일 데이터, 행사가 ~700개</td></tr>
+        <tr><td>SPY 만기 하나 (만기일까지의 이력)</td><td>~3분</td><td>365일 데이터, 행사가 ~700개</td></tr>
         <tr><td>QQQ 1만기 (월별)</td><td>~10초</td><td>행사가 ~200개</td></tr>
-        <tr><td>VXX 1만기 (주별)</td><td>~15초</td><td>0DTE 없음</td></tr>
+        <tr><td>VXX 1만기 (주별)</td><td>~15초</td><td>주별 만기 사례</td></tr>
         <tr><td>SPY 1년치 (만기 ~520개)</td><td>~26시간</td><td>4 워커 병렬</td></tr>
         <tr><td>5종목 1년치 (만기 ~900개)</td><td>~6시간</td><td>SPY 제외 시 ~1시간</td></tr>
         <tr><td>87종목 8년치 (만기 ~40,000개)</td><td>~50시간</td><td>현실적으로 분할 다운로드</td></tr>
@@ -437,12 +419,12 @@ SPY,2025-08-15,merged,ok,432,83410,/path/SPY_20250815.parquet,...</div>
         <tr><td>87종목 8년치</td><td>—</td><td>~10-15 GB</td></tr>
     </table>
 
-    <h2 class="section-header">데이터 신뢰도 — OPRA 라이센스</h2>
+    <h2 class="section-header">원천 호가와 저장한 파일의 차이</h2>
 
     <div class="callout-box" style="background: #fff3e0; border: 1px solid var(--wsj-orange); padding: 20px 25px; margin: 25px 0;">
         <p class="body-text" style="margin-bottom:0;">
         ThetaData는 <strong>OPRA(Options Price Reporting Authority)</strong>의 정식 라이선스를 받은 업체다. OPRA는 미국 SEC가 옵션거래소들에 통합 호가 보고를 의무화하면서 만들어진 공식 데이터 채널이다. OptionMetrics(Wharton WRDS), Bloomberg, Refinitiv도 같은 OPRA 원천을 쓴다.<br><br>
-        원천 데이터의 신뢰도는 <strong>학술 논문에 쓸 수 있는 수준</strong>이다. 자세한 설명은 <a href="/research/thetadata-options-guide-kr/">옵션 데이터 가이드</a>를 참고하면 된다.
+        원천이 같아도 병합 키가 틀리거나 시각이 어긋나면 결과는 달라진다. 저장·공유 가능 범위도 사용하는 계약 조건을 따른다. 자세한 설명은 <a href="/research/thetadata-options-guide-kr/">옵션 데이터 가이드</a>를 참고하면 된다.
         </p>
     </div>
 
@@ -470,19 +452,9 @@ SPY,2025-08-15,merged,ok,432,83410,/path/SPY_20250815.parquet,...</div>
 [분석]                  duckdb / pandas / DuckDB.read_parquet('_ALL_SPY.parquet')</div>
 
     <div class="conclusion-box">
-        <h2 class="section-header">정리</h2>
-        <p class="body-text">
-        ThetaData는 OPRA 정식 라이선스를 받은 업체라 학술 연구에 쓸 만큼 신뢰할 수 있다. 다만 v3 API의 함정(포트, 파라미터, 응답 형식, 365일 제한, bulk 부재, rate limit)을 모르면 시간을 며칠 날린다.
-        </p>
-        <p class="body-text">
-        핵심 설계 원칙은 <strong>만기 단위 병렬 + Parquet + manifest.csv</strong>다. 이 셋을 갖추면 끊겨도 자동으로 이어받고, 자동으로 검증하고, 받은 파일로 바로 분석할 수 있다.
-        </p>
-        <p class="body-text">
-        SPY 0DTE 만기가 압도적으로 무거우므로, 시간 예산을 짤 때 SPY는 별도 세션으로 떼어 낸다. 다른 종목 4~5개는 1년치를 1~2시간이면 끝낼 수 있다.
-        </p>
-        <p class="body-text" style="color:white;">
-        다음 글에서는 받은 데이터로 실제 분석을 한다 — VXX 롤 손실 정량화, SPY 변동성 위험 프리미엄 측정 등.
-        </p>
+        <h2 class="section-header">다시 시작할 때의 기준</h2>
+        <p class="body-text">예시 장부의 <code>merged</code> 행은 432행, 83,410바이트라고 적고 파일 경로를 가리킨다. 그 경로에서 파일을 다시 읽을 수 있는지, 읽은 행 수와 계약 키가 맞는지가 마지막 점검이다. 그릭스와 OI는 정상인데 병합 결과만 없다면 저장된 입력부터 찾아본다. 입력이 남아 있으면 필요한 것은 재병합이지 재다운로드가 아니다.</p>
+        <p class="body-text">시간 표의 숫자를 다른 구독이나 종목의 소요 시간으로 그대로 쓰지는 않는다. 먼저 만기 하나의 범위·행 수·완료 시간을 기록하고, 앞으로 받을 만기들의 크기가 그 사례와 얼마나 다른지 확인한다. 무엇이 들어 있는지는 <a href="/research/thetadata-options-guide-kr/">옵션 체인의 한 줄 읽기</a>에서 설명했다.</p>
     </div>
 
 </div>

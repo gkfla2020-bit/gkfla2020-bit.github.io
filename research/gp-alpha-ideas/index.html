@@ -13,14 +13,14 @@ title: "GP Alpha Research Ideas"
     
     <meta property="og:type" content="article">
     <meta property="og:title" content="GP-Based Alpha Discovery: Research Directions">
-    <meta property="og:description" content="Genetic Programming 기반 알파 탐색의 학술 확장 방향 — Quality-Diversity, Cross-Market Transfer, Surrogate-Assisted Evolution">
+    <meta property="og:description" content="시장 신호를 점수순으로 고를 때와 서로 다른 후보를 남길 때를 같은 예산으로 비교한다. 일곱 가설의 대조군·판정 기준을 정리한 실험 전 노트.">
     <meta property="og:url" content="https://gkfla2020-bit.github.io/research/gp-alpha-ideas/">
     <meta property="og:image" content="https://gkfla2020-bit.github.io/assets/og-card.png">
     <meta property="og:site_name" content="Ha Rim Jung">
     <meta property="og:locale" content="ko_KR">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="GP-Based Alpha Discovery: Research Directions">
-    <meta name="twitter:description" content="Quality-Diversity, Cross-Market Transfer, Surrogate-Assisted Evolution for Quantitative Finance">
+    <meta name="twitter:description" content="시장 신호를 점수순으로 고를 때와 서로 다른 후보를 남길 때를 같은 예산으로 비교한다. 일곱 가설의 대조군·판정 기준을 정리한 실험 전 노트.">
     <meta name="twitter:image" content="https://gkfla2020-bit.github.io/assets/og-card.png">
     
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-83LKVW7412"></script>
@@ -162,8 +162,8 @@ title: "GP Alpha Research Ideas"
 </div>
 
 <div class="abstract">
-    <div class="abstract-title">Overview</div>
-    기존에 구현한 Island Model GP + SHADE + MAP-Elites + Surrogate 기반 알파 자동 탐색 시스템을 출발점으로, 퀀트 파이낸스 도메인에서 학술적으로 확장 가능한 연구 방향을 정리한다. 각 아이디어는 기존 문헌에서의 공백(gap), 핵심 가설, 실험 설계, 기대 기여를 포함한다. 선정 기준은 세 가지다: (1) 기존 퀀트 GP 문헌에서 다뤄지지 않은 희소성, (2) 실제 트레이딩 시스템에 적용 가능한 실용성, (3) 기존 프레임워크를 깨는 창의성.
+    <div class="abstract-title">실험 전 연구 노트</div>
+    최고 점수를 낸 매매 신호 열 개가 같은 날 같은 종목을 사면, 식은 열 개여도 사실상 한 포지션이다. 반대로 회전율이 다른 신호를 일부러 남겨 두면 처음 보는 기간에도 손실이 덜 겹칠까? 아래는 이 질문에서 갈라지는 일곱 가지 실험 설계다. 적힌 표본 크기와 평가 지표는 계획이며, 실험을 끝내서 얻은 성과 수치가 아니다.
 </div>
 
 <div class="keywords">
@@ -188,7 +188,7 @@ title: "GP Alpha Research Ideas"
 <p class="no-indent">MAP-Elites의 행동 기술자(Behavior Descriptor)를 (Sharpe, Turnover, Factor Exposure)로 확장하면, 단일 목적 GP 대비 포트폴리오 수준의 Sharpe ratio가 유의하게 높아진다.</p>
 
 <h3>방법론</h3>
-<p>행동 공간을 3차원으로 확장한다: \(\mathcal{B} = (\text{Sharpe}_{10}, \text{Turnover}_{5}, \text{FactorExposure}_{4})\). 각 차원의 구간 수를 아래첨자로 표기하면 총 200셀의 아카이브가 된다. Factor Exposure는 Fama-French 5-factor 중 지배적 팩터의 인덱스로 이산화한다.</p>
+<p>시범 설계는 샤프 10구간 × 회전율 5구간 × 팩터 노출 4구간, 총 200칸이다. 예를 들어 같은 샤프 구간이라도 회전율이 낮은 후보는 별도 칸에 남는다. 팩터 노출을 다섯 개의 Fama–French 팩터 중 하나로 코딩한다면 마지막 축은 5구간, 총 250칸이 된다. 두 설정을 섞지 말고 노출 축의 분류 기준부터 고정해야 한다.</p>
 
 <div class="math-block">
 \[
@@ -199,12 +199,10 @@ title: "GP Alpha Research Ideas"
 <p>여기서 \(\boldsymbol{\Sigma}\)는 MAP-Elites 아카이브에서 선택된 알파들의 수익률 공분산 행렬이다. 아카이브의 각 셀에서 최고 개체를 추출한 후, 평균-분산 최적화로 포트폴리오 가중치 \(\mathbf{w}\)를 결정한다.</p>
 
 <h3>실험 설계</h3>
-<p class="no-indent">(1) 비교군: 단일 목적 GP → top-N 선택 vs MAP-Elites → Markowitz 선택<br>
-(2) 평가: 포트폴리오 Sharpe, Maximum Drawdown, 알파 간 평균 상관계수<br>
-(3) 데이터: US equities TOP3000, 2010-2025, IS/OS 분할</p>
+<p class="no-indent">비교군은 점수 상위 N개, 실험군은 구간마다 남겨 둔 후보 중 N개다. 두 쪽에 같은 기간과 같은 수의 시뮬레이션을 주고, 우선 같은 비중을 적용한다. 한쪽에만 평균–분산 최적화를 쓰면 후보 선택과 비중 조절 중 무엇이 효과를 냈는지 모른다. 두 목록을 고정한 뒤 미사용 기간의 비용 차감 샤프, 최대 낙폭, 후보 간 수익률 상관을 비교한다.</p>
 
 <h3>기대 기여</h3>
-<p class="no-indent">Quality-Diversity 알고리즘이 퀀트 포트폴리오 구성에 적용된 최초 사례. 진화 연산 커뮤니티와 퀀트 커뮤니티 양쪽에 어필 가능.</p>
+<p class="no-indent">미사용 기간에 후보 간 상관만 낮고 비용 차감 샤프가 나아지지 않는다면, 다양성은 얻었지만 성과 개선 가설은 지지되지 않는다.</p>
 </div>
 
 <div class="section-divider">• • •</div>
@@ -219,7 +217,7 @@ title: "GP Alpha Research Ideas"
 <span class="idea-tag tag-venue">Quantitative Finance / Financial Innovation</span>
 
 <h3>Gap</h3>
-<p class="no-indent">GP 기반 트레이딩 규칙 탐색은 거의 예외 없이 단일 시장에서 수행된다. 한 시장에서 발견된 알파가 다른 시장에서도 작동하는지, 어떤 구조적 특성이 시장 간 전이 가능한지에 대한 체계적 연구가 부재하다. 이는 글로벌 퀀트 펀드의 핵심 질문임에도 불구하고 진화 연산 문헌에서 다뤄진 적이 없다.</p>
+<p class="no-indent">미국에서 고른 식을 다른 시장에 가져가면 종목 수, 거래비용, 데이터가 공시된 시점까지 달라진다. 재탐색 없이 그대로 옮긴 결과를 먼저 남겨야 현지 조정의 효과를 잴 수 있다.</p>
 
 <h3>핵심 가설</h3>
 <p class="no-indent">Island Model의 각 섬을 서로 다른 시장(USA, CHN, EUR, ASI)에 할당하고 이주(migration)를 통해 알파를 교환하면, 단일 시장 GP 대비 Out-of-Sample 성과가 개선되며, 전이 가능한 알파의 구조적 특성(사용 필드, 연산자 패턴)을 식별할 수 있다.</p>
@@ -249,7 +247,7 @@ T(\alpha) = \frac{1}{|\mathcal{M}|} \sum_{m \in \mathcal{M}} \mathbb{1}\left[\te
 (3) 가설 검증: 펀더멘탈 기반 알파가 기술적 알파보다 전이 가능성이 높은가</p>
 
 <h3>기대 기여</h3>
-<p class="no-indent">GP 기반 금융 전략 탐색에서 cross-market transfer를 다룬 최초 연구. 글로벌 퀀트 운용사의 실무적 질문에 직접 답하는 구조.</p>
+<p class="no-indent">같은 식을 옮긴 결과와 옮긴 뒤 다시 튜닝한 결과를 분리해, 시장을 바꿔도 남는 부분을 찾는 실험이다.</p>
 </div>
 
 <div class="section-divider">• • •</div>
@@ -332,7 +330,7 @@ s_t = \arg\max_{k} \; P(S_t = k \mid \mathbf{x}_{1:t}), \quad \mathbf{x}_t = (r_
 (4) 백테스트: 2010-2020 IS, 2020-2025 OS</p>
 
 <h3>기대 기여</h3>
-<p class="no-indent">GP와 regime detection의 결합은 기존 문헌에 부재. 실무적으로 drawdown 관리가 핵심인 기관 투자자에게 직접적 가치를 제공.</p>
+<p class="no-indent">나중에 붙인 강세·약세 라벨 대신 그날까지의 데이터로 구한 상태를 사용한다. 비용을 뺀 낙폭이 고정 전략보다 줄지 않는다면 전환 규칙을 채택할 이유가 없다.</p>
 </div>
 
 <div class="section-divider">• • •</div>
@@ -376,7 +374,7 @@ L(H) = n_{\text{op}} \cdot \log_2 |\mathcal{O}| + n_{\text{field}} \cdot \log_2 
 (3) \(\lambda\) 민감도 분석 및 적응적 \(\lambda\) 스케줄링</p>
 
 <h3>기대 기여</h3>
-<p class="no-indent">MDL을 GP bloat control에 적용한 연구는 소수 존재하나, 금융 도메인에서의 실증은 부재. IS/OS gap 문제에 대한 이론적으로 정당화된 해법.</p>
+<p class="no-indent">같은 예산에서 수식의 길이와 보류 구간 오차를 함께 보고한다. 짧아진 만큼 성과까지 나빠지면 길이를 줄였다는 사실만 남는다.</p>
 </div>
 
 <div class="section-divider">• • •</div>
@@ -390,7 +388,7 @@ L(H) = n_{\text{op}} \cdot \log_2 |\mathcal{O}| + n_{\text{field}} \cdot \log_2 
 <span class="idea-tag tag-venue">GECCO / PPSN / IEEE Transactions on Evolutionary Computation</span>
 
 <h3>Gap</h3>
-<p class="no-indent">GP의 초기 개체군은 대부분 완전 랜덤이거나 수작업 템플릿에 의존한다. Semantic Backpropagation(SB)은 목표 출력에서 역방향으로 각 노드의 "원하는 의미(desired semantics)"를 계산하여 서브트리를 라이브러리에서 매칭하는 기법이다. 심볼릭 회귀에서 성과가 입증되었으나, 금융 시계열에 적용된 사례가 없다.</p>
+<p class="no-indent">GP의 초기 개체군은 대부분 완전 랜덤이거나 수작업 템플릿에 의존한다. Semantic Backpropagation(SB)은 목표 출력에서 역방향으로 각 노드의 "원하는 의미(desired semantics)"를 계산하여 서브트리를 라이브러리에서 매칭하는 기법이다. 여기서는 초기화만 바꾸고 이후 선택·교배 규칙은 고정해 차이를 비교한다.</p>
 
 <h3>핵심 가설</h3>
 <p class="no-indent">목표 수익률 벡터를 desired semantics로 설정하고, 각 서브트리의 출력 벡터를 실제 주가 데이터로 계산하여 매칭하면, 랜덤 초기화 대비 초기 세대의 평균 적합도가 유의하게 높아지고, 수렴 속도가 2~3배 빨라진다.</p>
@@ -418,7 +416,7 @@ t^* = \arg\min_{t_i \in \mathcal{L}} \; \| \mathbf{s}_i - \mathbf{s}_{\text{desi
 (3) 라이브러리 크기 \(|\mathcal{L}|\)에 대한 민감도</p>
 
 <h3>기대 기여</h3>
-<p class="no-indent">SB를 금융 GP에 적용한 최초 연구. 초기화 품질이 전체 탐색 효율에 미치는 영향을 정량화. 고비용 평가 환경에서 특히 가치가 높음.</p>
+<p class="no-indent">동일한 평가 횟수에서 무작위 초기화보다 유효 후보를 먼저 찾는지 검증한다. 학습 구간이 아닌 곳에서 차이가 남는지가 판단 기준이다.</p>
 </div>
 
 <div class="section-divider">• • •</div>
@@ -433,7 +431,7 @@ t^* = \arg\min_{t_i \in \mathcal{L}} \; \| \mathbf{s}_i - \mathbf{s}_{\text{desi
 <span class="idea-tag tag-venue">Journal of Financial Economics / Quantitative Finance</span>
 
 <h3>Gap</h3>
-<p class="no-indent">알파의 수명(alpha decay)은 퀀트 운용의 핵심 리스크이다. 제출 시점에 높은 Sharpe를 보이던 알파가 수 개월 내에 성과가 소멸하는 현상은 보편적이다. 그러나 알파의 구조적 특성(수식 복잡도, 사용 필드, 연산자 패턴)과 수명 사이의 관계를 체계적으로 분석한 연구는 부재하다.</p>
+<p class="no-indent">한 번 상위에 뽑힌 신호가 이후에도 힘을 유지하는지는 결과가 나쁜 신호까지 포함해서 봐야 한다. 중도에 추적을 멈춘 식을 빼면 살아남은 식만 평가하게 된다.</p>
 
 <h3>핵심 가설</h3>
 <p class="no-indent">수식의 구조적 특징(MDL 복잡도, 팩터 노출, 데이터 빈도, 윈도우 길이 분포)으로 알파의 반감기(half-life)를 예측할 수 있으며, 단순한 수식이 복잡한 수식보다 긴 수명을 가진다.</p>
@@ -461,7 +459,7 @@ h(t | \mathbf{f}) = h_0(t) \exp(\boldsymbol{\beta}^\top \mathbf{f}(\alpha))
 (3) 검증: 예측된 장수명 알파 vs 단수명 알파의 실제 OS 성과 비교</p>
 
 <h3>기대 기여</h3>
-<p class="no-indent">알파 수명을 사전 예측하는 프레임워크. 제출 전 수명 예측으로 단기 소멸 알파를 필터링하여 포트폴리오 안정성 향상. 퀀트 실무에 즉시 적용 가능.</p>
+<p class="no-indent">3년을 채우지 못한 후보의 마지막 관측일도 기록한다. 기준을 한 번도 밑돌지 않은 후보는 수명이 무한한 것이 아니라 관측이 끝날 때까지 사건이 없었던 경우다.</p>
 </div>
 
 <div class="section-divider">• • •</div>
@@ -483,7 +481,7 @@ h(t | \mathbf{f}) = h_0(t) \exp(\boldsymbol{\beta}^\top \mathbf{f}(\alpha))
 </tbody>
 </table>
 
-<p>1, 2, 4번은 기존 문헌에서 다뤄진 적이 없는 조합이라 novelty가 가장 높다. 3, 5번은 기존 기법의 금융 도메인 적용이라 상대적으로 안전한 선택이다. 7번은 데이터 축적이 필요하므로 장기 프로젝트에 적합하다.</p>
+<p>표의 난이도와 희소성은 기획 단계의 판단이다. 지금 바로 비교할 수 있는 것은 같은 예산으로 후보를 고르는 1번이다. 7번은 달력이 지나야 얻는 추적 자료가 먼저다. 두 경우 모두 음수 결과를 남겨야 다음 실험에서 같은 후보를 다시 성공 사례로 세지 않는다.</p>
 
 <p>이 아이디어들은 상호 배타적이지 않다. 예를 들어 1(MAP-Elites) + 4(Regime-Aware)를 결합하면 "국면별 다양성 최적화"라는 더 강력한 프레임워크가 된다. 2(Cross-Market) + 7(Decay Prediction)을 결합하면 "시장 간 전이 가능하면서 수명이 긴 알파"를 선별하는 시스템이 된다.</p>
 
@@ -493,7 +491,7 @@ h(t | \mathbf{f}) = h_0(t) \exp(\boldsymbol{\beta}^\top \mathbf{f}(\alpha))
 <h2>관련 문헌</h2>
 
 <div class="references">
-<p>[1] Mouret, J.-B. & Clune, J. (2015). Illuminating search spaces by mapping elites. <em>arXiv:1504.04909</em>.</p>
+<p>[1] Mouret, J.-B. & Clune, J. (2015). <a href="https://arxiv.org/abs/1504.04909">Illuminating search spaces by mapping elites</a>. <em>arXiv:1504.04909</em>.</p>
 <p>[2] Tanabe, R. & Fukunaga, A. (2013). Success-History Based Parameter Adaptation for Differential Evolution. <em>IEEE CEC</em>.</p>
 <p>[3] La Cava, W. & Moore, J. H. (2017). A General Feature Engineering Wrapper for Machine Learning Using ε-Lexicase Survival. <em>EuroGP</em>.</p>
 <p>[4] Jin, Y. (2011). Surrogate-Assisted Evolutionary Computation: Recent Advances and Future Challenges. <em>Swarm and Evolutionary Computation</em>, 1(2), 61-70.</p>

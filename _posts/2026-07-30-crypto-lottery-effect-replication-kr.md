@@ -1,201 +1,59 @@
 ---
 layout: post
-title: "암호화폐 로또 효과 재현: 9,378개 코인으로 검증한 MAX5 이상현상"
+title: "급등한 코인은 다음 달에 정말 떨어졌을까?"
 date: 2026-11-20
 permalink: /research/crypto-lottery-effect-replication-kr/
 categories: [research, asset-pricing]
 tags: [cryptocurrency, lottery-effect, MAX5, anomaly, replication, portfolio-sort, newey-west, binance-futures]
 toc: true
 toc_sticky: true
-description: "Wu, Tuan-Mu & Yen (2025)의 암호화폐 로또 효과를 9,378개 코인·2018-2025 독립 표본으로 재현. 가치가중 효과는 논문보다 강하게 확인(월 -4.78%, t=-2.22), 주간 확장에서 t=-3.37. EW 효과와 12개월 지속성이 재현되지 않는 원인을 코호트 분해로 규명하고, 선물시장 실거래 가능성까지 검증했다."
+description: "MAX5로 나눈 다섯 코인 그룹에서 가장 덜 튄 그룹보다 가운데 그룹의 수익률이 높았다. 월간 격차와 선물로 거래할 수 있는 종목의 결과를 따로 읽는다."
 ---
 
-<style>
-    :root {
-        --wsj-black: #111111;
-        --wsj-gray: #666666;
-        --wsj-light: #f5f5f5;
-        --wsj-accent: #0080c6;
-        --wsj-red: #c41200;
-        --wsj-green: #00843d;
-        --wsj-orange: #e67e22;
-        --serif: 'Georgia', 'Times New Roman', serif;
-        --sans: 'Helvetica Neue', Arial, sans-serif;
-        --mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-    }
-    .report-container { max-width: 900px; margin: 0 auto; padding: 20px 0; }
-    .masthead { border-bottom: 3px solid var(--wsj-black); padding: 15px 0; margin-bottom: 40px; display: flex; justify-content: space-between; }
-    .section-label { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--wsj-accent); }
-    .date-line { font-size: 13px; color: var(--wsj-gray); }
-    .headline { font-family: var(--serif); font-size: 34px; font-weight: 700; line-height: 1.15; margin-bottom: 20px; text-align: center; }
-    .deck { font-family: var(--serif); font-size: 18px; color: var(--wsj-gray); text-align: center; font-style: italic; margin-bottom: 40px; }
-    .abstract { background: var(--wsj-light); padding: 25px; margin: 30px 0; border-left: 4px solid var(--wsj-accent); }
-    .abstract-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--wsj-accent); margin-bottom: 10px; }
-    .section-header { font-family: var(--serif); font-size: 26px; font-weight: 700; margin: 50px 0 20px; padding-bottom: 10px; border-bottom: 2px solid var(--wsj-black); }
-    .subsection { font-family: var(--serif); font-size: 18px; font-weight: 700; margin: 30px 0 15px; color: var(--wsj-gray); }
-    .body-text { font-family: var(--serif); font-size: 17px; line-height: 1.9; margin-bottom: 18px; text-align: justify; }
-    .data-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 20px 0; }
-    .data-table th { font-weight: 700; text-transform: uppercase; font-size: 11px; padding: 10px 12px; text-align: left; border-bottom: 2px solid var(--wsj-black); background: var(--wsj-light); }
-    .data-table td { padding: 10px 12px; border-bottom: 1px solid #e0e0e0; font-variant-numeric: tabular-nums; }
-    .data-table .neg { color: var(--wsj-red); font-weight: 600; }
-    .data-table .pos { color: var(--wsj-green); }
-    .tstat { color: var(--wsj-gray); font-size: 12px; }
-    .fig { margin: 30px 0; text-align: center; }
-    .fig img { max-width: 100%; border: 1px solid #e0e0e0; border-radius: 4px; }
-    .fig-caption { font-size: 13px; color: var(--wsj-gray); margin-top: 10px; font-style: italic; text-align: left; }
-    .key-box { background: #e8f4fd; border-left: 4px solid var(--wsj-accent); padding: 20px 25px; margin: 25px 0; border-radius: 0 8px 8px 0; }
-    .key-label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--wsj-accent); margin-bottom: 8px; }
-    .warning-box { background: #fff3e0; border-left: 4px solid var(--wsj-orange); padding: 20px 25px; margin: 25px 0; }
-    .warning-label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--wsj-orange); margin-bottom: 8px; }
-    .verdict-pill { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 12px; padding: 2px 10px; color: #fff; vertical-align: 2px; }
-    .vp-ok { background: var(--wsj-green); }
-    .vp-no { background: var(--wsj-red); }
-    .vp-part { background: var(--wsj-orange); }
-    .code-block { background: #1e1e1e; color: #d4d4d4; padding: 20px; border-radius: 6px; font-family: var(--mono); font-size: 13px; line-height: 1.7; overflow-x: auto; margin: 20px 0; white-space: pre; }
-    .conclusion-box { background: var(--wsj-black); color: white; padding: 35px; margin: 50px 0; }
-    .conclusion-box .section-header { color: white; border-bottom-color: #444; margin-top: 0; }
-    .conclusion-box .body-text { color: #ccc; }
-    @media (max-width: 768px) { .headline { font-size: 26px; } }
-</style>
+지난달 유난히 크게 튄 코인들을 골라 같은 금액씩 나눠 담았다면, 다음 달에는 평균 약 0.3%를 벌었다. 2018년 2월부터 2025년 12월까지의 재현 결과다. 같은 종목을 두고 시가총액이 큰 코인에 그만큼 더 투자하면 월평균 약 1.9%를 잃었다. 두 계산 모두에서 급등 폭이 작았던 그룹이 더 잘 벌었다. 그런데 급등한 코인을 산 사람이 손해까지 봤느냐고 물으면 답이 달라진다.
 
-<div class="report-container">
-    <div class="masthead">
-        <span class="section-label">Asset Pricing · Replication Study</span>
-        <span class="date-line">July 30, 2026</span>
-    </div>
+## 한 달에 35% 오른 코인보다 30% 오른 코인이 앞서는 이유
 
-    <h1 class="headline">암호화폐 로또 효과 재현<br>9,378개 코인으로 검증한 MAX5 이상현상</h1>
-    <p class="deck">"복권처럼 급등했던 코인은 그 다음에 하락한다."<br>Wu, Tuan-Mu &amp; Yen (2025)의 결과는 독립 표본에서도 살아남을까?</p>
+[Wu, Tuan-Mu와 Yen의 연구](https://doi.org/10.1080/13504851.2025.2586161)는 사람들이 복권을 사듯 한 번에 크게 오를 만한 코인에 웃돈을 낼 수 있다는 데 주목했다. 그 기대가 이미 가격에 들어 있다면, 나중에 사는 사람이 얻을 수익률은 낮아질 수 있다. 이 설명을 검토하려면 한 달 내내 꾸준히 오른 코인과 하루 이틀 사이에 크게 뛴 코인을 구분해야 한다.
 
-    <div class="abstract">
-        <div class="abstract-title">요약</div>
-        <p class="body-text" style="margin-bottom:0;">
-        Wu, Tuan-Mu &amp; Yen (2025, <i>Applied Economics Letters</i>)은 직전 한 달 일별 수익률 상위 5개의 평균(MAX5)으로 코인을 소팅하면, 최상위 분위가 최하위 분위를 월 -6.4%(EW)~-3.0%(VW)씩 유의하게 하회한다고 보고했다. 이 글은 논문과 겹치지 않는 데이터(자체 수집 9,378개 코인, 2018–2025)로 이를 재현한 기록이다. 결론부터: <strong>가치가중 로또 효과는 논문보다 강하게 재현되고(월 -4.78%, t=-2.22), 논문 표본이 끝난 2022년 5월 이후에도 살아있다</strong>. 반면 동일가중 효과와 12개월 지속성은 재현되지 않았는데, 그 원인이 방법론 오류가 아니라 <strong>2020년 형성 코호트가 2021년 알트코인 불장을 타면서 생긴 국면 효과</strong>임을 코호트 분해로 규명했다. 마지막으로 이 이상현상이 바이낸스 무기한 선물로 실제 거래 가능한지까지 검증했다.
-        </p>
-    </div>
+가상의 코인 두 개를 놓고 보자. A가 30일 동안 매일 1%씩 오르면 한 달 수익률은 약 35%다. B는 하루만 30% 올랐고 나머지 29일은 제자리였다. 한 달 수익률로 줄을 세우면 A가 앞선다. 하지만 가장 많이 오른 닷새의 일간 수익률을 평균하면 A는 1%, B는 6%다. 이 연구에서 쓰는 급등 지표 **MAX5**로는 B가 앞선다.
 
-    <h2 class="section-header">1. 원논문과 재현 설계</h2>
+재현 자료에는 코인이 9,378개 있지만 매달 전부 쓰지는 않았다. 그달 시가총액이 500만 달러 이상이면서 상위 1,000위 안에 든 코인만 남기면 월평균 691개였다. 매달 이 코인들을 MAX5가 작은 순서대로 다섯 그룹으로 나누고, 그다음 달 수익률을 비교했다. 재현 기간 중 2018년 2월부터 2022년 4월까지는 원 논문과 겹친다.
 
-    <p class="body-text">Bali, Cakici &amp; Whitelaw (2011)가 주식시장에서 발견한 MAX 효과의 논리는 단순하다. 투자자는 "한 방"의 가능성이 보이는 자산(최근 극단적 일일 급등을 보인 자산)에 복권을 사듯 웃돈을 지불하고, 고평가된 가격은 이후 수익률 하락으로 되돌아온다. 암호화폐는 이 논리가 가장 잘 작동할 법한 시장이다 — 하루 +50%가 드물지 않고, 개인 투자자 비중이 압도적이다.</p>
+## 양 끝의 차이, 그리고 가운데 막대
+{: #replication-results}
 
-    <p class="body-text">원논문은 CoinMarketCap 상위 1,000개 코인(2016.1–2022.4, 시총 $5M 이상)을 매월 MAX5 기준 5분위로 나누고 익월 수익률을 비교했다. 재현은 방법론을 그대로 유지하되 데이터를 완전히 독립시켰다:</p>
+![재현 수익률은 주황색 막대다. 오른쪽 시가총액 가중 그래프에서 가운데 그룹이 가장 높고, 급등 폭이 가장 큰 그룹만 0 아래에 있다.](/assets/lottery-effect/A2_table2_comparison.png)
 
-    <table class="data-table">
-        <tr><th>항목</th><th>원논문</th><th>이 재현</th></tr>
-        <tr><td>데이터</td><td>CoinMarketCap — 시총 상위 1,000개 범위 (매월 실표본 12~981개)</td><td>자체 수집 9,378개 코인 — 매월 상위 1,000개 ∩ $5M 재선발 (평균 691개)</td></tr>
-        <tr><td>기간</td><td>2016.1 – 2022.4 (76개월)</td><td>2018.2 – 2025.12 (95개월) — 2022.5 이후는 표본외</td></tr>
-        <tr><td>신호 / 소팅</td><td>MAX5, 5분위, EW·VW</td><td>동일 + 주간 확장 (MAX1/MAX5 × 산정 2주/4주 × 필터 $1M/$5M)</td></tr>
-        <tr><td>검정</td><td>Newey-West t</td><td>동일 (4 lags)</td></tr>
-        <tr><td>정제</td><td>미공개</td><td>명시적 규칙: 일수익률 &gt;1000% 및 스파이크-반전 제거 (전체의 0.17%)</td></tr>
-    </table>
+그림 오른쪽의 주황색 막대를 왼쪽부터 읽으면 다음 달 수익률은 대략 **+2.9%, +3.4%, +3.7%, +3.1%, −1.9%**다. 제일 덜 튄 코인보다 가운데 그룹이 더 잘 벌었다. 앞의 네 그룹은 모두 플러스였고 마지막 그룹에서만 수익률이 음수로 내려갔다. 이 표본에서는 특히 크게 튄 코인들이 뒤처졌다. 덜 튄 순서대로 다음 달 성적이 좋았다고 쓰면 가운데 막대 세 개를 설명할 수 없다.
 
-    <p class="body-text">한 가지 설계 개선이 있다. 시총 필터를 표본 구성 시점에 한 번 적용하는 대신 <strong>매 리밸런싱 시점마다 재적용</strong>해서, 문턱($1M/$5M)을 넘나드는 코인의 진입·이탈을 그대로 반영했다. 매 리밸런싱마다 유니버스 크기도 기록했다 — 주간 기준 413회, 평균 908~1,353개.</p>
+결과표에 적힌 **−4.78%포인트**는 맨 오른쪽 막대에서 맨 왼쪽 막대를 뺀 값이다. 급등 그룹에서 약 1.9%를 잃은 사이 반대편 그룹이 약 2.9% 올랐기 때문에 격차가 그만큼 벌어졌다. 각 코인에 같은 돈을 배분하면 그 격차 자체도 작아진다.
 
-    <div class="fig">
-        <img src="/assets/lottery-effect/A1_figure1_coin_count.png" alt="유니버스 코인 수 추이">
-        <div class="fig-caption">그림 1. 논문 Figure 1 재현 — 시총 $5M 이상·상위 1,000개 캡 기준 유니버스. 원논문과 동일한 S자 성장 후 2021년 말 1,000개 상한 도달.</div>
-    </div>
+| 그룹 안에서 투자금을 나눈 방법 | 다음 달 평균 수익률 차이(상위 20% − 하위 20%) | 평균 차이의 95% 신뢰구간(근사) |
+|:---|---:|---:|
+| 시가총액에 비례해 배분 | −4.78%p | −9.00 ~ −0.56%p |
+| 모든 코인에 같은 금액 배분 | −1.90%p | −5.82 ~ +2.02%p |
 
-    <h2 id="replication-results" class="section-header">2. 메인 결과: VW는 재현, EW는 미재현</h2>
+원 논문에서는 두 방식 모두 급등 그룹이 뒤처진다는 통계적 근거가 있었다. 재현에서는 같은 금액으로 나눈 쪽의 추정 범위가 0을 걸친다. 평균은 낮았지만, 이 정도 자료로는 두 그룹의 기대수익률이 같을 가능성도 배제하기 어렵다. 어느 쪽 계산도 투자자가 실제로 복권 같은 기회를 좇아 비싸게 샀는지까지 알려주지는 않는다.
 
-    <p class="body-text">월간 재현의 핵심 수치다. 원논문 Table 2와 나란히 놓으면:</p>
+## 선물이 있는 코인끼리 비교해 보면
+{: #futures-test}
 
-    <div class="evidence-table" role="region" aria-label="원 논문과 재현 결과 비교표" tabindex="0">
+급등한 코인을 공매도하고 덜 튄 코인을 사면 이 격차를 벌 수 있었을까. 별도의 주간 실험에서는 직전 4주의 MAX5로 그룹을 정하고 1주를 보유했다. 각 그룹 안에서는 시가총액에 비례해 투자금을 나눴다. 전체 후보에서 양 끝 그룹을 먼저 고른 뒤 바이낸스 무기한 선물이 있는 종목만 남기면, 상위 그룹이 하위 그룹보다 주당 평균 **1.47%p** 뒤처졌다. 처음부터 선물이 있는 코인끼리만 순위를 매기면 차이는 **0.36%p**였다. 두 주간 격차는 모두 수수료와 펀딩비를 빼기 전이고, 어느 쪽도 5% 유의수준에서 0과 구별되지 않았다(t값은 각각 −1.86, −0.51).
+
+같은 코인도 시장 전체에서는 평범하고 선물 상장 종목 사이에서는 급등 1등일 수 있다. 전체 후보에서 고른 양 끝 그룹 가운데 바이낸스 무기한 선물이 있었던 종목은 5~6% 정도였다. 그래서 이 전략의 누적 수익률보다 먼저 보고 싶은 자료는 주차별 상장 명단이다. 가령 월요일에 급등 신호가 잡혔어도 그 코인의 선물이 화요일에야 상장됐다면, 월요일 가격에 그 선물을 팔 수는 없었다.
+
+## 한 달 뒤의 차이는 1년 뒤에도 남았나
+
+원 논문과 이 재현의 결론이 가장 크게 갈린 건 보유 기간이었다. 가치가중 격차는 몇 달 뒤에도 남았지만, 재현 전체에서 9~12개월까지 뚜렷하게 이어지지는 않았다. 매수한 달을 나누면 이유를 짐작할 단서가 있다. 2018년 2월~2021년 6월에 만든 그룹의 12개월 격차는 양수였고, 2021년 7월~2022년 4월에 만든 그룹에서는 음수였다. 달력에서 어디를 잘라 보느냐에 따라 부호까지 바뀐 것이다. 이 비교 하나로 상승장이 원인이었다거나 사라진 코인의 영향이 없었다고 단정할 수는 없다.
+
+### 원 논문과 나란히 놓은 월간 결과
+{: #monthly-comparison}
+
 {% include papers/replication-results.html %}
-</div>
 
-    <div class="fig">
-        <img src="/assets/lottery-effect/A2_table2_comparison.png" alt="논문 vs 재현 분위별 수익률">
-        <div class="fig-caption">그림 2. 분위별 월간 수익률, 논문(파랑) vs 재현(주황). 가치가중에서 High 분위만 뚜렷하게 음수인 구조가 동일하다 — 로또 효과는 "복권성 최상위 코인의 급락"이 주도한다.</div>
-    </div>
+이 표에서 −0.0478은 −4.78%포인트다. 괄호 안은 월별 격차의 자기상관을 감안한 Newey–West t값이다. 원 논문의 마지막 달인 2022년 4월까지만 잘라 보면 시총가중 격차가 −5.28%p로 더 큰데도 t값의 절댓값은 1.52로 작아진다. 차이가 큰 것과 그 차이를 정밀하게 추정한 것은 다른 문제다.
 
-    <p class="body-text"><span class="verdict-pill vp-ok">재현 성공</span>&nbsp; 가치가중 효과는 원논문보다 오히려 크다(-4.78% vs -2.96%). High 분위만 음수인 패턴과 분위 간 단조성도 모두 일치한다. <span class="verdict-pill vp-no">미재현</span>&nbsp; 동일가중은 방향만 음수고 유의하지 않다. 다만 홀딩 수익률을 1%/99% 윈저화하면 t=-1.74까지 회복된다 — 마이크로캡 밈코인의 극단 수익(가끔 터지는 로또 당첨)이 EW 평균을 끌어올려 효과를 가리는 구조다. 남는 격차는 원논문의 2016–17 구간 부재와 스냅샷 유니버스의 생존편향 가능성으로 설명된다.</p>
+**자료와 계산.** [Wu, Tuan-Mu & Yen, *Lottery-like effect and cryptocurrency*](https://doi.org/10.1080/13504851.2025.2586161). 그룹별 월 수익률은 그림에서 읽은 근삿값이고, 양 끝의 격차와 t값은 위 표의 값이다. 본문의 95% 구간은 공개된 평균과 반올림된 t값으로 표준오차를 역산해 평균 ± 1.96 × 표준오차로 구했다. 주간 결과는 4주 MAX5·시총 500만 달러 기준이며 월간 결과와 단위가 다르다.
 
-    <h2 class="section-header">3. 왜 12개월 지속성은 재현되지 않았나</h2>
-
-    <p class="body-text">원논문 Table 3은 High−Low 누적수익률 차이가 12개월까지 전 구간 유의하다고 보고한다(VW 기준 t+11에서 -26.8%, t=-3.69). 재현에서는 2~6개월까지만 유의하고(t+1: -8.75%, t=-2.69) 9~12개월에서 소멸했다. 처음에는 데이터 오염을 의심했지만, 검증 결과는 다른 이야기를 들려줬다.</p>
-
-    <p class="body-text">12개월 VW High−Low를 형성월 코호트로 분해하면:</p>
-
-    <table class="data-table">
-        <tr><th>형성월 코호트</th><th>12개월 VW High−Low</th><th>NW t</th></tr>
-        <tr><td>2018.2 – 2021.6</td><td class="pos">+0.69</td><td>+1.07</td></tr>
-        <tr><td>2021.7 – 2022.4</td><td class="neg">-0.28</td><td>-4.24</td></tr>
-        <tr><td>2022.5 – (논문 표본 이후)</td><td class="neg">-0.42</td><td>-2.58</td></tr>
-    </table>
-
-    <p class="body-text">범인은 2020년 형성 코호트다. 이 해의 12개월 HML은 +267% — 2020년에 MAX5가 높았던 코인들의 면면을 보면 yearn.finance, ethlend(현 Aave), havven(현 Synthetix), zilliqa 등 <strong>DeFi Summer의 주역들</strong>이다. 이들은 "복권성 고평가로 하락할 코인"이 아니라 2021년 알트코인 대세장을 그대로 탄 실제 승자였다. 개별 종목 추적으로 데이터 글리치가 아닌 실제 시장 수익임을 확인했고, 생존편향도 배제했다(분위별 12개월 사망률 Q1 1.4% vs Q5 1.8%, 사망을 -100% 처리해도 결론 불변).</p>
-
-    <div class="key-box">
-        <div class="key-label">이 재현의 핵심 발견</div>
-        <p class="body-text" style="margin-bottom:0;">로또 효과의 장기 지속성은 <strong>국면 의존적</strong>이다. 강세장 초입에 형성된 고MAX 포트폴리오는 하락하지 않고 오히려 불장을 탄다. 원논문이 전 구간 유의했던 것은 2016–17 형성 코호트(2018년 대폭락기에 High 분위 궤멸 → 강한 음수)가 2020 코호트를 상쇄해준 표본 구성 덕분으로 보인다. 즉 원논문의 "12개월 지속" 주장은 표본 특정적일 가능성이 있다.</p>
-    </div>
-
-    <h2 class="section-header">4. 주간 확장: 논문 설계의 독립 검증</h2>
-
-    <p class="body-text">월간 재현에 더해, 리밸런싱을 주간으로 촘촘히 하고 신호 산정기간(J)과 지표(MAX1/MAX5), 시총 필터($1M/$5M)를 격자 탐색했다. 보유 기간은 1주로 고정했다. 8개 조합 중 주요 4개의 High−Low는 다음과 같다(전체는 그림 3):</p>
-
-    <table class="data-table">
-        <tr><th>구성</th><th>EW</th><th>VW</th></tr>
-        <tr><td>MAX5 · 산정 2주 · $5M</td><td>+0.0018 <span class="tstat">(0.41)</span></td><td>-0.0021 <span class="tstat">(-0.40)</span></td></tr>
-        <tr><td>MAX1 · 산정 4주 · $1M</td><td>-0.0002 <span class="tstat">(-0.04)</span></td><td class="neg">-0.0106** <span class="tstat">(-2.01)</span></td></tr>
-        <tr><td>MAX5 · 산정 4주 · $1M</td><td>+0.0016 <span class="tstat">(0.40)</span></td><td class="neg">-0.0144*** <span class="tstat">(-2.87)</span></td></tr>
-        <tr><td><strong>MAX5 · 산정 4주 · $5M</strong></td><td>-0.0016 <span class="tstat">(-0.37)</span></td><td class="neg"><strong>-0.0152*** <span class="tstat">(-3.37)</span></strong></td></tr>
-    </table>
-
-    <div class="fig">
-        <img src="/assets/lottery-effect/B2_highlow_8configs.png" alt="8개 조합 High-Low">
-        <div class="fig-caption">그림 3. 8개 조합의 High−Low 주간 수익률. 가치가중(주황) × 산정 4주 조합만 유의하다.</div>
-    </div>
-
-    <p class="body-text">여기서 흥미로운 패턴이 나온다. <strong>산정기간 2주는 어떤 조합에서도 효과가 없고, 4주(≈원논문의 1개월)는 강하게 유의하다.</strong> 이유는 신호의 선택도에 있다 — 14일 중 상위 5개는 상위 36%라 "극단"이 아니라 일반적 상방 변동성을 재는 반면, 28일 중 5개는 상위 18%로 원논문(약 17%)과 같은 극단만 골라낸다. MAX5 &gt; MAX1, VW &gt; EW 순위도 원논문과 정합적이다. 원논문의 설계 선택(1개월 산정 + MAX5)이 우연이 아님을 독립적으로 검증한 셈이다.</p>
-
-    <div class="fig">
-        <img src="/assets/lottery-effect/B4_longshort_cumulative.png" alt="롱숏 전략 누적가치">
-        <div class="fig-caption">그림 4. Low−High 롱숏 누적가치 (VW, $5M, 로그축). MAX5·4주 조합만 일관되게 우상향 — 8년 누적 약 72배, 연환산 119%, Sharpe 1.14, 승률 60%. 거래비용 미반영.</div>
-    </div>
-
-    <p class="body-text">하위기간 강건성도 확인했다. 최강 조합(MAX5·4주·$5M)의 VW 효과는 2018–2021에서 -1.37%/주(t=-1.97), <strong>원논문이 볼 수 없었던 2022–2025에서 -1.67%/주(t=-2.91)로 오히려 더 유의하다</strong>. 표본외 검증을 통과한 것이다.</p>
-
-    <h2 class="section-header">5. 실제로 거래할 수 있는가: 선물시장 검증</h2>
-
-    <p class="body-text">이상현상이 재현됐다면 다음 질문은 자연스럽다 — 왜 차익거래로 사라지지 않았을까? 답을 찾기 위해 바이낸스 USDT 무기한 선물(529개 계약)과 우리 유니버스를 교차시켰다.</p>
-
-    <table class="data-table">
-        <tr><th>실행 방식</th><th>VW High−Low</th><th>판정</th></tr>
-        <tr><td>원전략 그대로 (전체 유니버스 롱숏)</td><td class="neg">-0.0152 <span class="tstat">(-3.37)</span></td><td>거래 불가 — Q1/Q5 코인 중 선물 존재 비율 5~6%</td></tr>
-        <tr><td>교집합 방식: 전체로 소팅 → 선물 있는 것만 거래</td><td class="neg">-0.0147 <span class="tstat">(-1.86)</span></td><td>거래 가능 — 효과 유지, 유의성은 10% 수준으로 약화</td></tr>
-        <tr><td>선물 유니버스 안에서만 소팅</td><td>-0.0036 <span class="tstat">(-0.51)</span></td><td>거래 가능하나 효과 소멸</td></tr>
-    </table>
-
-    <p class="body-text">세 번째 행이 이 이상현상의 정체를 말해준다. <strong>선물이 상장될 정도로 크고 유동적인 코인만 남기면 로또 효과가 사라진다.</strong> 효과의 원천은 공매도가 불가능한 마이크로캡에 있고, 그래서 차익거래가 청산하지 못한 채 지속된다 — 전형적인 limits-to-arbitrage 스토리다. 교집합 방식은 절충안으로 작동하지만(2025년에도 -2.08%/주), 매주 거래 가능 종목이 롱·숏 각 3~10개로 집중 리스크가 크고, Q5 숏은 신규 상장 밈코인이라 숏 스퀴즈를 주기적으로 맞는다.</p>
-
-    <div class="warning-box">
-        <div class="warning-label">실전 관점의 정직한 산수</div>
-        <p class="body-text" style="margin-bottom:0;">기대 총수익 +1.47%/주에서 수수료(주간 리밸런싱 회전율 감안 0.1~0.3%/주), 펀딩비(Q5 신규상장 코인은 극단값 빈발), 슬리피지를 빼면 순엣지는 남을 가능성이 높지만 두껍지 않다. t=-1.86짜리 엣지는 "확실한 알파"가 아니라 "페이퍼 트레이딩으로 검증할 가설"이다. 신호 생성 파이프라인(바이낸스 API 연동, 매주 월요일 MAX5 소팅 → 롱/숏 목록 + 펀딩비 경고)은 구현해 뒀지만, 주문 자동화는 의도적으로 만들지 않았다.</p>
-    </div>
-
-    <h2 class="section-header">6. 재현 연구에서 배운 것</h2>
-
-    <p class="body-text">재현 판정 요약:</p>
-
-    <table class="data-table">
-        <tr><th>원논문의 주장</th><th>판정</th><th>근거</th></tr>
-        <tr><td>로또 효과 존재 (VW)</td><td><span class="verdict-pill vp-ok">재현</span></td><td>-4.78%/월 (t=-2.22), 원논문보다 강함</td></tr>
-        <tr><td>로또 효과 존재 (EW)</td><td><span class="verdict-pill vp-no">미재현</span></td><td>윈저화 시에만 10% 유의 — 꼬리 노이즈에 민감</td></tr>
-        <tr><td>12개월 지속성</td><td><span class="verdict-pill vp-part">부분 재현</span></td><td>2~6개월만 유의. 소멸 원인은 2020 코호트 × 2021 불장</td></tr>
-        <tr><td>하위기간 강건성</td><td><span class="verdict-pill vp-ok">재현</span></td><td>표본외(2022.5~)에서 더 유의 (t=-2.91)</td></tr>
-    </table>
-
-    <p class="body-text">과정에서 데이터 품질의 교훈도 컸다. 원시 데이터에는 일수익률 +9.4×10<sup>44</sup> 같은 글리치가 있었고, 정제 없이는 High−Low가 +825%로 나오는 완전히 무의미한 결과가 나왔다. 반대로 정제를 강화할수록(일 &gt;300% 컷, 윈저화) 효과는 <em>더 유의해졌다</em>(VW t: -2.22 → -2.83 → -2.93) — 이상치가 만든 가짜 효과가 아니라, 이상치가 가리고 있던 진짜 효과라는 뜻이다.</p>
-
-    <div class="conclusion-box">
-        <h2 class="section-header">결론</h2>
-        <p class="body-text">암호화폐 로또 효과는 독립 표본에서 가치가중 기준으로 원논문보다 강하게 재현되며, 원논문 표본 이후 3년간도 살아있다. 동일가중 효과와 12개월 지속성은 재현되지 않았고, 그 원인은 각각 마이크로캡 꼬리 노이즈와 2020–21 강세장 국면으로 특정된다. 효과가 지속되는 이유는 실행 제약이다 — 효과의 본산인 마이크로캡은 공매도가 불가능하고, 선물이 존재하는 종목만 남기면 효과가 사라진다. 학술적 이상현상과 거래 가능한 알파 사이의 간극을 이만큼 구체적으로 보여주는 사례도 드물다.</p>
-        <p class="body-text" style="margin-bottom:0;">다음 단계: 이중 소팅(size·momentum 통제), Fama-MacBeth 회귀, 그리고 교집합 전략의 페이퍼 트레이딩 검증.</p>
-    </div>
-
-    <p class="body-text" style="font-size:14px; color:var(--wsj-gray);">
-    참고문헌 — Wu, S.-F., C. Tuan-Mu, and K.-C. Yen. 2025. "Lottery-like Effect and Cryptocurrency." <i>Applied Economics Letters</i>. · Bali, T. G., N. Cakici, and R. F. Whitelaw. 2011. "Maxing Out: Stocks as Lotteries and the Cross-Section of Expected Returns." <i>Journal of Financial Economics</i> 99(2): 427–446. · Zhang, W., Y. Li, X. Xiong, and P. Wang. 2021. "Downside Risk and the Cross-Section of Cryptocurrency Returns." <i>Journal of Banking and Finance</i> 133: 106246.
-    </p>
-</div>
+[월별 비교 대상 수](/assets/lottery-effect/A1_figure1_coin_count.png) · [주간 설정 8개의 결과](/assets/lottery-effect/B2_highlow_8configs.png) · [거래비용 차감 전 모의 누적 성과](/assets/lottery-effect/B4_longshort_cumulative.png)

@@ -1,13 +1,13 @@
 ---
 layout: post
-title: "바이낸스 데이터 수집기 코드 딥다이브 — 모듈별 구현 해설"
+title: "호가 번호 101은 어디 갔을까: 바이낸스 수집기 코드 읽기"
 date: 2026-10-02
 permalink: /research/binance-collector-code-deepdive-kr/
 categories: [research, data-engineering, private]
 tags: [binance, websocket, orderbook, asyncio, python, parquet, code-review]
 toc: true
 toc_sticky: true
-description: "바이낸스 데이터 수집기 11개 모듈을 코드 레벨에서 해부. WebSocket 라우팅, 오더북 diff 적용, asyncio 버퍼링, 원자적 Parquet 저장까지 설계 결정의 이유를 설명한다."
+description: "스냅샷 뒤 첫 diff를 적용하는 조건과 3초 유예의 한계, 메모리 버퍼가 파일로 넘어가는 경계를 코드로 확인한다."
 ---
 
 <style>
@@ -79,18 +79,11 @@ description: "바이낸스 데이터 수집기 11개 모듈을 코드 레벨에�
         <span class="date-line">February 27, 2026</span>
     </div>
 
-    <h1 class="headline">바이낸스 데이터 수집기 코드 딥다이브</h1>
-    <p class="deck">11개 모듈의 구현 원리를 코드 레벨에서 해부한다:<br>WebSocket 수신부터 Parquet 저장, 클라우드 동기화까지</p>
+    <p class="deck">가격이 그럴듯해 보여도 순번이 비면 호가 장부를 믿을 수 없다.</p>
 
     <div class="abstract">
-        <div class="abstract-title">이 글에서 다루는 것</div>
-        <p class="body-text" style="margin-bottom:0;">
-        <a href="/research/binance-hft-data-collector-kr/">이전 글</a>이 시스템의 구조와 설계 원리를 다뤘다면,
-        이 글은 실제 코드를 모듈별로 뜯어보며 "왜 이렇게 짰는가"를 설명한다.
-        main.py의 모듈 초기화 구조, WebSocket 메시지 라우팅, 오더북 diff 적용 알고리즘,
-        asyncio.Lock 기반 버퍼링, 원자적 Parquet 저장, rclone 클라우드 동기화까지 —
-        각 모듈의 핵심 코드와 설계 결정의 이유를 자세히 살펴본다.
-        </p>
+        <div class="abstract-title">업데이트 한 건 따라가기</div>
+        <p class="body-text">마지막으로 저장한 호가 번호가 100이고 새 메시지가 99~103번을 담고 있다면 101번이 포함돼 있으므로 이어 붙일 수 있다. 첫 번호가 105라면 사정이 다르다. 그사이 어느 가격의 수량이 0이 됐는지 알 수 없다. <a href="/research/binance-hft-data-collector-kr/">아키텍처 글</a>이 수집량을 다뤘다면 여기서는 이 분기에서 어떤 데이터가 실제로 버퍼에 들어가는지 본다.</p>
     </div>
 
     <div class="key-stats">
@@ -398,8 +391,8 @@ tasks = [
     <span class="code-kw">return</span> self.<span class="code-fn">get_top_levels</span>(symbol, event_time=event.event_time, recv_time=event.recv_time)</div>
 
     <div class="callout">
-        <div class="callout-header">💡 Grace Period가 필요한 이유</div>
-        <p class="body-text" style="margin-bottom:0;">REST 스냅샷을 요청하는 동안에도 WebSocket diff는 계속 도착한다. 스냅샷의 lastUpdateId가 100인데, 스냅샷 응답이 도착하기 전에 이미 diff 101~105가 도착해서 버려진 상태일 수 있다. 이때 다음 diff가 106부터 시작하면 시퀀스 검증에 실패한다. 3초 grace period 동안은 이런 타이밍 문제를 허용하고, 그 뒤에도 검증에 실패하면 진짜 갭으로 판단한다.</p>
+        <div class="callout-header">3초를 기다리는 것과 빈 순번을 채우는 것은 다르다</div>
+        <p class="body-text" style="margin-bottom:0;">게시된 구현은 시작 후 3초 안에 순번이 맞지 않으면 기록 없이 반환한다. 경고를 덜 낼 뿐 누락된 101~105번을 복원하지는 않는다. <a href="https://github.com/binance/binance-spot-api-docs/blob/master/web-socket-streams.md#how-to-manage-a-local-order-book-correctly">거래소 명세</a>는 스트림을 먼저 버퍼에 담고 스냅샷과 겹치는 첫 구간을 찾는다. 연결되지 않으면 새 스냅샷부터 시작한다. 이 둘을 같은 보장으로 읽으면 안 된다.</p>
     </div>
 
     <div class="subsection">4.3 diff 적용 — _apply_updates</div>
@@ -765,7 +758,7 @@ done, _ = <span class="code-kw">await</span> asyncio.<span class="code-fn">wait<
 <span class="code-cm"># 종료 시 마지막 플러시 — 버퍼 데이터 유실 방지</span>
 <span class="code-kw">await</span> flusher.<span class="code-fn">flush_now</span>()</div>
 
-    <p class="body-text"><code>asyncio.wait</code>의 <code>FIRST_COMPLETED</code>를 사용하여, shutdown 이벤트가 발생하면 즉시 메인 루프를 탈출한다. 그 후 <code>flusher.flush_now()</code>로 버퍼에 남아있는 모든 데이터를 Parquet로 저장한다. 이렇게 하면 1시간 플러시 주기 사이에 종료해도 데이터가 유실되지 않는다.</p>
+    <p class="body-text"><code>asyncio.wait</code>의 <code>FIRST_COMPLETED</code>를 사용하여, shutdown 이벤트가 발생하면 즉시 메인 루프를 탈출한다. 그 후 <code>flusher.flush_now()</code>로 버퍼에 남아있는 모든 데이터를 Parquet로 저장한다. 이는 정상 종료 시의 마지막 저장 시도다. 수신이 이미 멈췄는지와 디스크 쓰기가 성공했는지까지 확인해야 마지막 배치가 보존됐다고 말할 수 있다.</p>
 
     <h2 class="section-header">XI. 전체 데이터 흐름 요약</h2>
 
@@ -812,7 +805,7 @@ done, _ = <span class="code-kw">await</span> asyncio.<span class="code-fn">wait<
 
     <div class="conclusion-box">
         <h2 class="section-header">마치며</h2>
-        <p class="body-text">이 시스템은 소스 파일 12개, 약 1,200줄의 코드로 이루어져 있다. 모듈마다 맡은 일이 하나씩 분명하고, 의존성 주입과 콜백으로 느슨하게 연결된다. asyncio 기반 단일 프로세스 구조라 구형 PC에서도 잘 돌아가고, 멀티스레딩의 복잡함 없이 여러 작업을 동시에 처리한다.</p>
+        <p class="body-text">코드에서 서로 다른 두 경계를 찾을 수 있다. <code>apply_diff()</code>가 반환한 시점에는 호가의 순서를 검사한 것이고, <code>flush()</code>가 반환한 시점에는 한 배치가 저장 담당자에게 넘어간 것이다. 두 번째 시점에도 디스크 쓰기는 아직 실패할 수 있다. 누락 신고를 받았다면 먼저 어느 경계에서 끊겼는지 봐야 한다.</p>
         <p class="body-text">핵심 설계 결정을 요약하면:</p>
         <p class="body-text">
             • 가격을 str로 보존 → 부동소수점 오차 방지<br>
@@ -821,7 +814,7 @@ done, _ = <span class="code-kw">await</span> asyncio.<span class="code-fn">wait<
             • tmpfile + os.replace → 원자적 파일 쓰기<br>
             • 콜백 패턴 → Flusher↔Syncer 느슨한 결합<br>
             • 예외 삼킴 → 모니터링 실패가 수집에 영향 없음<br>
-            • Grace period → 스냅샷-diff 타이밍 이슈 허용
+            • 시작 직후 유예 → 경고를 늦출 뿐 누락된 순번을 복구하지 않음
         </p>
         <p class="body-text">전체 소스 코드는 <a href="https://github.com/gkfla2020-bit/binance-hft-data-collector" style="color:var(--wsj-accent);">GitHub</a>에서 확인할 수 있다.</p>
     </div>
